@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="ti-cup-schema" content="{{SCHEMA_VERSION}}">
+  <meta name="ti-cup-state-revision" content="{{STATE_REVISION}}">
+  <meta name="ti-cup-candidate-revision" content="{{CANDIDATE_REVISION}}">
+  <meta name="ti-cup-content-fingerprint" content="{{CONTENT_FINGERPRINT}}">
+  <title>{{TITLE}}</title>
+  <style>{{VISUAL_SYSTEM}}</style>
+</head>
+<body>
+  <a class="skip-link" href="#document">跳到正文</a>
+  <div class="topline">
+    <div class="topline__inner">
+      <span>{{PROJECT_META}}</span>
+      <span class="topline__state">{{NEXT_GATE}}</span>
+    </div>
+  </div>
+  <header class="hero">
+    <div class="hero__inner">
+      <div class="hero__main">
+        <div class="eyebrow">{{STAGE}}</div>
+        <h1>{{TITLE}}</h1>
+        <p class="hero__summary">{{SUMMARY}}</p>
+      </div>
+      <aside class="hero__aside">
+        <div class="hero__verdict">{{NEXT_ACTION}}</div>
+        <dl class="meta-list">{{DOCUMENT_META}}</dl>
+      </aside>
+    </div>
+  </header>
+  <div class="metric-strip"><div class="metric-strip__grid">{{KEY_METRICS}}</div></div>
+  <div class="page-shell">
+    <aside class="toc">
+      <div class="toc__label">ACTION INDEX</div>
+      <nav aria-label="行动指南目录">{{NAVIGATION}}</nav>
+    </aside>
+    <main class="document" id="document">{{CONTENT}}</main>
+  </div>
+  <footer class="footer">只读行动看板；状态通过对话更新。{{FOOTER_META}}</footer>
+</body>
+</html>

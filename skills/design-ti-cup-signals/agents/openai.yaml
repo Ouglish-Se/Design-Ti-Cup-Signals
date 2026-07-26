@@ -1,0 +1,4 @@
+interface:
+  display_name: "TI CUP Signal Design"
+  short_description: "Design evidence-backed TI CUP signal systems"
+  default_prompt: "现在使用 $design-ti-cup-signals skill 进行电赛信号题系统设计。"

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="design-ti-cup-signals Skill 的离线使用说明与工作流原理">
+  <title>design-ti-cup-signals 使用说明 · V1.9.0</title>
+  <style>
+    :root{
+      --ink:#101828;--muted:#5d6879;--paper:#f5f7fa;--surface:#fff;--soft:#edf2f8;
+      --line:#d8dee8;--blue:#2457d6;--blue-soft:#e9efff;--cyan:#0d819f;
+      --green:#167557;--amber:#9a6108;--red:#a43b31;
+      --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+      --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+      --max:1360px;--pad:clamp(18px,4.5vw,64px);--r1:8px;--r2:14px
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.7 var(--font)}
+    a{color:inherit}
+    a:focus-visible,summary:focus-visible{outline:3px solid #67c6df;outline-offset:3px}
+    .masthead{background:#111b2e;color:#fff;border-bottom:4px solid var(--blue)}
+    .masthead__inner{width:min(var(--max),100%);margin:auto;padding:22px var(--pad);display:flex;justify-content:space-between;align-items:center;gap:24px}
+    .identity{display:flex;align-items:center;gap:14px;min-width:0}
+    .doc-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:8px;color:#8edbf0;font:700 12px/1 var(--mono)}
+    .identity b{display:block;font-size:15px}.identity span,.meta{color:#b8c3d4;font:600 11px/1.5 var(--mono);letter-spacing:.06em}
+    .intro{width:min(var(--max),100%);margin:auto;padding:clamp(46px,7vw,84px) var(--pad) 48px}
+    .intro__grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:clamp(32px,6vw,88px);align-items:start}
+    .kicker{margin:0 0 12px;color:var(--blue);font:700 12px/1.4 var(--mono);letter-spacing:.1em}
+    h1{max-width:15em;margin:0;font-size:clamp(36px,4.2vw,56px);line-height:1.08;letter-spacing:-.04em;overflow-wrap:anywhere}
+    .lede{max-width:66ch;margin:22px 0 0;color:var(--muted);font-size:clamp(17px,1.7vw,20px)}
+    .scope{padding:22px 24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+    .scope h2{margin:0 0 12px;font-size:16px}.scope p{margin:0;color:var(--muted);font-size:14px}
+    .scope p+p{margin-top:12px}.label{color:var(--blue);font:700 11px/1 var(--mono);letter-spacing:.08em}
+    .quickstart{width:min(var(--max),100%);margin:auto;padding:0 var(--pad) 56px}
+    .quickstart__box{display:grid;grid-template-columns:190px minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:var(--r2);overflow:hidden}
+    .quickstart__title{padding:28px;background:var(--soft)}.quickstart__title b{display:block;margin-top:8px;font-size:20px}
+    .quickstart__body{padding:28px 32px}.quickstart code{display:block;color:#142956;font:700 clamp(17px,2vw,23px)/1.55 var(--font);overflow-wrap:anywhere}
+    .quickstart ol{margin:20px 0 0;padding-left:22px;color:var(--muted)}.quickstart li+li{margin-top:7px}
+    .case-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;color:var(--blue);font-weight:700;text-decoration:none}.case-link:after{content:"→";font-family:var(--mono)}.case-link:hover{text-decoration:underline}
+    .layout{width:min(var(--max),100%);margin:auto;padding:0 var(--pad) 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:clamp(34px,5vw,70px)}
+    .toc{position:sticky;top:24px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+    .toc__title{padding:16px 18px;background:var(--soft);color:var(--muted);font:700 11px/1 var(--mono);letter-spacing:.09em}
+    .toc a{display:grid;grid-template-columns:28px 1fr;gap:7px;padding:11px 17px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:13px}
+    .toc a:hover{color:var(--blue);background:#f8faff}.toc a span{font:700 10px/2 var(--mono);color:var(--blue)}
+    main{min-width:0}.section{padding:58px 0;border-top:1px solid var(--line);scroll-margin-top:20px}.section:first-child{padding-top:0;border-top:0}
+    .section-head{display:grid;grid-template-columns:54px minmax(0,1fr);gap:18px;margin-bottom:28px}
+    .section-no{color:var(--blue);font:700 11px/1.8 var(--mono)}
+    h2{margin:0;font-size:clamp(28px,3.5vw,42px);line-height:1.12;letter-spacing:-.035em}
+    .section-head p{max-width:68ch;margin:10px 0 0;color:var(--muted)}
+    h3{margin:0 0 9px;font-size:19px;line-height:1.35}p{margin:0 0 14px}
+    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+    .card p,.card li{color:var(--muted);font-size:14px}.card ul{margin:11px 0 0;padding-left:19px}.card li+li{margin-top:5px}
+    .card__tag{display:block;margin-bottom:20px;color:var(--blue);font:700 10px/1 var(--mono);letter-spacing:.08em}
+    .workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;counter-reset:step}
+    .step{position:relative;min-height:168px;padding:24px 25px;background:var(--surface);counter-increment:step}
+    .step:before{content:counter(step,decimal-leading-zero);display:block;margin-bottom:24px;color:var(--blue);font:700 11px/1 var(--mono)}
+    .step p{color:var(--muted);font-size:14px}.step b{display:block;margin-bottom:7px}
+    .handoff{margin-top:22px;padding:18px 20px;background:var(--blue-soft);border-left:4px solid var(--blue);border-radius:0 var(--r1) var(--r1) 0}
+    .handoff strong{display:block;margin-bottom:4px}.handoff p{margin:0;color:#405274;font-size:14px}
+    .principle{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:stretch;margin:22px 0}
+    .principle div{display:grid;place-items:center;min-height:94px;padding:14px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r1);font-weight:700}
+    .principle i{align-self:center;color:var(--blue);font:700 18px/1 var(--mono);font-style:normal}
+    .definition{margin-top:16px;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--surface)}
+    .definition-row{display:grid;grid-template-columns:150px minmax(0,1fr);border-top:1px solid var(--line)}.definition-row:first-child{border-top:0}
+    .definition dt,.definition dd{margin:0;padding:16px 18px}.definition dt{background:var(--soft);font-weight:700}.definition dd{color:var(--muted)}
+    .status{display:inline-flex;align-items:center;gap:7px;font:700 11px/1 var(--mono)}
+    .status:before{content:"";width:9px;height:9px;border:2px solid currentColor;border-radius:50%}.pass{color:var(--green)}.conditional{color:var(--amber)}.fail{color:var(--red)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+    table{width:100%;min-width:720px;border-collapse:collapse}th,td{padding:15px 17px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+    th{background:var(--soft);font-size:12px}td{color:var(--muted);font-size:14px}tbody tr:last-child td{border-bottom:0}
+    .example{margin-top:18px;padding:22px 24px;background:#152238;color:#e8eef7;border-radius:var(--r2)}
+    .example span{display:block;margin-bottom:12px;color:#7fd5ec;font:700 10px/1 var(--mono);letter-spacing:.08em}
+    .example code{white-space:normal;font:500 14px/1.8 var(--mono)}
+    .files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .file{padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+    .file b{display:block}.file code{display:block;margin-top:8px;color:var(--blue);font:600 12px/1.65 var(--mono);overflow-wrap:anywhere}.file p{margin:10px 0 0;color:var(--muted);font-size:14px}
+    .limits{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+    .limit{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:18px 20px;background:var(--surface)}
+    .limit span{color:var(--red);font:700 14px/1.6 var(--mono)}.limit p{margin:0;color:var(--muted)}
+    footer{border-top:1px solid var(--line);background:var(--surface)}
+    .footer__inner{width:min(var(--max),100%);margin:auto;padding:26px var(--pad);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font:600 11px/1.5 var(--mono)}
+    @media(max-width:900px){.intro__grid{grid-template-columns:1fr}.layout{grid-template-columns:190px minmax(0,1fr)}.quickstart__box{grid-template-columns:150px minmax(0,1fr)}}
+    @media(max-width:768px){.meta{display:none}.intro{padding-top:38px}.intro h1{font-size:38px}.quickstart__box{grid-template-columns:1fr}.quickstart__title{padding:20px 24px}.quickstart__body{padding:24px}.layout{display:block}.toc{position:static;margin-bottom:46px}.section{padding:46px 0}.section-head{grid-template-columns:1fr}.cards,.workflow,.files{grid-template-columns:1fr}.principle{grid-template-columns:1fr}.principle i{transform:rotate(90deg)}.definition-row{grid-template-columns:1fr}.definition dt,.definition dd{padding:13px 16px}.footer__inner{display:block}.footer__inner span{display:block;margin-top:5px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    @page{size:A4;margin:14mm}
+    @media print{body{background:#fff;font-size:9.5pt}.masthead{background:#fff;color:#111;border-bottom:2px solid #111}.identity span,.meta{color:#444}.intro,.quickstart,.layout{width:100%;padding-left:0;padding-right:0}.intro{padding-top:10mm}.layout{display:block}.toc{display:none}.section{padding:7mm 0}.section-head{margin-bottom:20px}.card,.step,.definition,.table-wrap,.file,.limit,.example{break-inside:avoid}.card,.step,.file{padding:16px}.limit{padding:11px 14px}.quickstart__box{grid-template-columns:42mm 1fr}.workflow,.cards,.files{grid-template-columns:repeat(2,1fr)}footer{background:#fff}.footer__inner{width:100%;padding-left:0;padding-right:0}}
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead__inner">
+      <div class="identity"><span class="doc-mark">MNL</span><div><b>design-ti-cup-signals 使用说明</b><span>电赛信号题方案设计工作流</span></div></div>
+      <div class="meta">离线单文件 · 只读 · V1.9.0</div>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div class="intro__grid">
+      <div>
+        <p class="kicker">先读这里：这份 Skill 怎样工作</p>
+        <h1>从赛题到可执行方案</h1>
+        <p class="lede">这份 Manual 说明你在对话中要提供什么、Skill 会如何分析、哪些决定必须由你确认，以及方案为何需要经过证据核验、逐级预算、风险审查和冻结。</p>
+      </div>
+      <aside class="scope">
+        <span class="label">适用范围</span>
+        <h2>电赛信号类题目</h2>
+        <p>仪器仪表、高频通信、低频信号处理，以及相关的电源、控制、显示、软件资源和整机脱机运行设计。</p>
+        <p><strong>职责：</strong>方案决策、可行性核算、风险与行动规划。默认不编写 MCU/FPGA 业务代码。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="quickstart" aria-labelledby="quickstart-title">
+    <div class="quickstart__box">
+      <div class="quickstart__title"><span class="label">最短开始方式</span><b id="quickstart-title">发一句话</b></div>
+      <div class="quickstart__body">
+        <code>现在使用design-ti-cup-signals skill进行电赛信号题系统设计。</code>
+        <ol>
+          <li>紧接着上传完整赛题 PDF、逐页清晰图片或完整文字。</li>
+          <li>若比赛已经开始，再告诉我剩余时间和目前做到哪里。</li>
+          <li>模块、仪器和队员情况可以随后补充；不知道的参数直接说“不知道”。</li>
+        </ol>
+        <a class="case-link" href="case-study-2025f.html">先看一个从赛题到带风险冻结的完整实践案例</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Manual 目录">
+      <div class="toc__title">目录</div>
+      <a href="#responsibility"><span>01</span>职责边界</a>
+      <a href="#after-problem"><span>02</span>收到赛题后</a>
+      <a href="#inputs"><span>03</span>你需要提供什么</a>
+      <a href="#principles"><span>04</span>工作流原理</a>
+      <a href="#decisions"><span>05</span>确认与冻结</a>
+      <a href="#actions"><span>06</span>每阶段如何配合</a>
+      <a href="#updates"><span>07</span>项目状态更新</a>
+      <a href="#outputs"><span>08</span>最终输出文件</a>
+      <a href="#case"><span>09</span>实践案例</a>
+      <a href="#limits"><span>10</span>能力限制</a>
+    </nav>
+
+    <main>
+      <section class="section" id="responsibility">
+        <header class="section-head"><span class="section-no">01</span><div><h2>职责边界</h2><p>它是对话驱动的工程决策工作流，不是仿真软件，也不会仅凭器件名称宣称方案可行。</p></div></header>
+        <div class="cards">
+          <article class="card"><span class="card__tag">会做</span><h3>建立系统方案</h3><p>从输入、输出、测试方式和评分目标出发，提出多条系统级候选路线，覆盖信号链、电源、控制、显示、软件资源和独立运行。</p></article>
+          <article class="card"><span class="card__tag">会做</span><h3>核算可行性</h3><p>查找或读取真实资料，按工况计算增益、噪声、带宽、动态范围、电源和 MCU/FPGA 资源，并记录证据和余量。</p></article>
+          <article class="card"><span class="card__tag">会做</span><h3>形成执行计划</h3><p>方案确认后，给三名队员安排任务、DDL、采购、调试、止损和验收动作；进度通过后续对话更新。</p></article>
+          <article class="card"><span class="card__tag">不会默认做</span><h3>代替实物验证或写代码</h3><p>未测量的模块不会被当作已经验证；默认只审查软件架构和资源，不主动编写、运行或审查 MCU/FPGA 代码。</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="after-problem">
+        <header class="section-head"><span class="section-no">02</span><div><h2>收到赛题后会发生什么</h2><p>以下是实际执行顺序。某一步资料不足时，Skill 会先说明该资料影响哪个决定，再集中询问少量问题。</p></div></header>
+        <div class="workflow">
+          <article class="step"><b>提取并复述赛题</b><p>整理基本项、发挥项、测试连接、输入输出范围和限制。你需要二次确认，避免 PDF 解析或题意理解错误。</p></article>
+          <article class="step"><b>提出系统级构想</b><p>先给出 2–4 条原理不同的候选路线，不急于锁定器件；说明每条路线的优势、资源前提和主要风险。</p></article>
+          <article class="step"><b>盘点有决策价值的资源</b><p>只询问会淘汰或改变候选路线的模块、仪器、制作能力、软件平台与三人专长。</p></article>
+          <article class="step"><b>取得真实证据</b><p>优先使用官方数据手册、参考手册、勘误、明确计算或实测记录。资料找不到时向你索取，不猜数值。</p></article>
+          <article class="step"><b>完成五类审查</b><p>分别检查信号链、电源树、本机交互、基本功能闭环和软件资源；必要时增加题目特有检查项。</p></article>
+          <article class="step"><b>展示方案与风险</b><p>生成含真实分支的工程图、关键预算、选择依据、开放风险、回退路线和最早验证项。</p></article>
+          <article class="step"><b>确认并冻结</b><p>你确认题面、路线和受控风险后，方案才能冻结。关键负余量或基本功能断链会直接阻止冻结。</p></article>
+          <article class="step"><b>进入实施与验收</b><p>明确授权后生成三人行动计划；根据对话更新进度，最后按赛题条件完成脱机整机验收。</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="inputs">
+        <header class="section-head"><span class="section-no">03</span><div><h2>你需要提供什么</h2><p>不要求第一次对话就填完资源表。信息按决策需要逐步补齐。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>信息</th><th>什么时候提供</th><th>为什么需要</th><th>不清楚时怎么办</th></tr></thead>
+            <tbody>
+              <tr><td>完整赛题</td><td>开始时</td><td>确定需求、测试边界和评分目标</td><td>上传逐页清晰图片或完整文字</td></tr>
+              <tr><td>剩余时间与当前进度</td><td>比赛已开始时</td><td>决定路线保守程度、DDL 和止损点</td><td>给大致时间与已完成事项</td></tr>
+              <tr><td>现有模块和具体版本</td><td>候选方案比较时</td><td>判断能否直接使用，避免把芯片指标套到未知模块</td><td>上传照片、原理图、链接或写“不知道”</td></tr>
+              <tr><td>MCU/FPGA 型号</td><td>软件资源审查前</td><td>核对 ADC、定时器、DMA、存储、接口和引脚</td><td>先登记为风险，给出可替代平台要求</td></tr>
+              <tr><td>仪器与制作能力</td><td>路线收敛与实施前</td><td>决定可验证程度、PCB/焊接方案和调试顺序</td><td>只列确定可用的设备和能力</td></tr>
+              <tr><td>三人姓名或代号与专长</td><td>正式实施前</td><td>把任务、DDL 和验收责任绑定到具体成员</td><td>明确接受默认的硬件/软件/测试分工</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="principles">
+        <header class="section-head"><span class="section-no">04</span><div><h2>工作流原理</h2><p>核心不是生成一份看起来完整的文档，而是让每个关键结论都能追溯到需求、物理关系、证据和下一步动作。</p></div></header>
+        <div class="principle" aria-label="核心闭环">
+          <div>赛题要求</div><i>→</i><div>逐级预算与证据</div><i>→</i><div>风险、决策与验收</div>
+        </div>
+        <dl class="definition">
+          <div class="definition-row"><dt>唯一项目状态</dt><dd>赛题确认、候选架构、计算、证据、风险、任务和进度统一记录。HTML 是状态的只读视图，不在页面内勾选修改。</dd></div>
+          <div class="definition-row"><dt>系统优先</dt><dd>先确认完整系统如何工作，再选择器件。信号、电源、控制、显示、软件资源、启动和脱机运行必须同时闭环。</dd></div>
+          <div class="definition-row"><dt>逐级预算</dt><dd>每一级分别写输入、功能、传递关系、直接输出、下游目标和余量。下游希望得到的数值不能冒充上一级的实际输出。</dd></div>
+          <div class="definition-row"><dt>证据分级</dt><dd>官方保证值、明确计算和实测可支持强结论；典型值、代理值和人为分配值只能形成条件结论，并安排验证。</dd></div>
+          <div class="definition-row"><dt>审查门禁</dt><dd>负余量、未分配的关键增益、缺失的基本功能或未处理的严重风险会阻止冻结，比赛时间紧也不绕过。</dd></div>
+        </dl>
+      </section>
+
+      <section class="section" id="decisions">
+        <header class="section-head"><span class="section-no">05</span><div><h2>为什么要确认与冻结</h2><p>确认用于纠正理解，冻结用于控制变更。两者都不会替你接受技术风险。</p></div></header>
+        <div class="cards">
+          <article class="card"><span class="card__tag">第一次确认</span><h3>题面确认</h3><p>你确认 Skill 提取的指标、图表、测试条件和评分规则。若这里有误，后续计算再精确也没有意义。</p></article>
+          <article class="card"><span class="card__tag">第二次确认</span><h3>方案确认</h3><p>你查看路线、关键预算、五类工程图、开放风险和回退方案，再明确接受、补充方法或要求改线。</p></article>
+          <article class="card"><span class="status pass">通过</span><h3>可以冻结</h3><p>基本功能闭环，关键余量非负，证据和验证任务与结论匹配。</p></article>
+          <article class="card"><span class="status conditional">带风险冻结</span><h3>可以实施，但必须早测</h3><p>只有受控 R3 才能这样处理，并且要有负责人、DDL、验证方法和失败回退。</p></article>
+          <article class="card"><span class="status fail">冻结失败</span><h3>必须改路线或补决定性证据</h3><p>R4、基本功能断链、关键负余量或未分配关键功能不能通过口头接受绕过。</p></article>
+          <article class="card"><span class="card__tag">变更控制</span><h3>改方案后重新审查</h3><p>关键器件、要求或控制关系变化时，相关审查和旧文档会失效；重新计算后覆盖固定文件名。</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="actions">
+        <header class="section-head"><span class="section-no">06</span><div><h2>你在每个阶段需要做什么</h2><p>每次回复只推进一个阶段。你可以用自然语言回答，不需要记命令或内部字段。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>阶段</th><th>Skill 的工作</th><th>你的动作</th><th>阶段结束条件</th></tr></thead>
+            <tbody>
+              <tr><td>方案设计</td><td>题面确认、系统构想、资源筛选、证据和预算</td><td>上传赛题；回答少量决策问题；纠正理解</td><td>形成可供确认的主方案与备选</td></tr>
+              <tr><td>条件冻结</td><td>完成五类审查、工程图、风险协同和冻结审计</td><td>确认方案；说明接受的控制方法或提出异议</td><td>冻结通过、带风险冻结或冻结失败</td></tr>
+              <tr><td>正式实施</td><td>生成三人任务、DDL、采购、调试和验收计划</td><td>授权实施；提供分工；持续报告真实进度</td><td>各模块与整机达到计划验收点</td></tr>
+              <tr><td>系统验收</td><td>按题目条件收集结果，检查冷启动、脱机和连续运行</td><td>提供测量数据、照片和异常；执行回退或修正</td><td>形成可追溯的最终验收记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="updates">
+        <header class="section-head"><span class="section-no">07</span><div><h2>项目状态如何更新</h2><p>行动指南 HTML 是当前状态和下一目标的可视化，但不直接修改状态。请在对话中报告事实，由 Skill 更新并重新生成同名文件。</p></div></header>
+        <div class="example"><span>进度更新示例</span><code>A 已完成前端测试，输入 -85 dBm 时可以稳定解调，示波器截图已上传。B 的 ADC+DMA 已跑通。C 还没有完成 -5 V 纹波测试。距离结束 51 小时，请更新行动指南，并安排接下来 4 小时的分工。</code></div>
+        <div class="handoff"><strong>建议报告四类信息</strong><p>完成了什么；原始结果和测试条件；与合格线的比较；当前阻塞与剩余时间。只有“已经做完”而没有结果时，不能自动判为验收通过。</p></div>
+      </section>
+
+      <section class="section" id="outputs">
+        <header class="section-head"><span class="section-no">08</span><div><h2>最终输出文件</h2><p>四类内容分别生成 Markdown 与离线单文件 HTML，共八份。文件名固定，方案更新时覆盖同名文件，避免产生无法辨认的版本副本。</p></div></header>
+        <div class="files">
+          <article class="file"><b>技术方案</b><code>ti-cup-{year}-{problem}-signal-solution.md / .html</code><p>系统架构、选择依据、工程图、关键预算、证据、风险与回退。</p></article>
+          <article class="file"><b>行动指南</b><code>ti-cup-{year}-{problem}-action-guide.md / .html</code><p>三人分工、DDL、采购、调试、验收、进度和下一行动。</p></article>
+          <article class="file"><b>软件设计指南</b><code>ti-cup-{year}-{problem}-software-design-guide.md / .html</code><p>平台资源、采样与定时、DMA、存储、计算预算和软硬件边界。</p></article>
+          <article class="file"><b>整机操作手册</b><code>ti-cup-{year}-{problem}-operation-manual.md / .html</code><p>接线、上电、模式、结果、复位、异常和现场验收操作。</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="case">
+        <header class="section-head"><span class="section-no">09</span><div><h2>实践案例</h2><p>2025 F 题《简易自动接收机》案例展示了这套工作流如何从题面确认、候选路线比较和资源问答，推进到逐级预算、R3 风险协同、方案冻结与三人行动计划。</p></div></header>
+        <div class="card">
+          <span class="card__tag">完整子页面 · 离线可读</span>
+          <h3>重点不是照抄器件，而是理解每次决策为何发生</h3>
+          <p>案例保留了路线被淘汰、用户改变选择、审查门禁失败、图拓扑修正和风险冻结的过程，并明确说明项目只到“正式实施授权”，没有把未完成的整机验收写成已经通过。</p>
+          <a class="case-link" href="case-study-2025f.html">打开 2025 F 题实践案例讲解</a>
+        </div>
+      </section>
+
+      <section class="section" id="limits">
+        <header class="section-head"><span class="section-no">10</span><div><h2>能力限制</h2><p>以下边界会直接影响结论强度。遇到这些情况时，Skill 应明确标注未知、条件或失败，而不是补造确定性。</p></div></header>
+        <div class="limits">
+          <div class="limit"><span>01</span><p>无法取得可靠资料且用户也不能提供参数时，关键项只能保持未知或风险状态，不能凭经验宣称通过。</p></div>
+          <div class="limit"><span>02</span><p>数据手册中的芯片指标不能直接代表第三方模块；模块原理图、版本和外围工况不明时需要额外验证。</p></div>
+          <div class="limit"><span>03</span><p>计算成立不等于实物已经通过。焊接、布局、寄生、干扰和模块个体差异仍需按计划实测。</p></div>
+          <div class="limit"><span>04</span><p>默认不生成或执行 MCU/FPGA 代码，也不主动检查用户代码。只有用户明确要求时才进行代码审查。</p></div>
+          <div class="limit"><span>05</span><p>本工作流不能代替比赛现场的实物调试和裁判测试；它负责让方案、证据、风险和行动保持一致。</p></div>
+          <div class="limit"><span>06</span><p>最终系统以脱离电脑上位机独立运行作为设计条件；开发阶段使用电脑调试不等于最终可依赖电脑运行。</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer><div class="footer__inner"><span>design-ti-cup-signals · 使用说明 V1.9.0</span><span>离线 · 只读 · 不通过页面修改项目状态</span></div></footer>
+</body>
+</html>

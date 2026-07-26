@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="design-ti-cup-signals 的 2025 电赛 F 题实践案例讲解">
+  <title>实践案例：2025 F 题简易自动接收机 · V1.9.0</title>
+  <style>
+    :root{
+      --ink:#101828;--muted:#5d6879;--paper:#f5f7fa;--surface:#fff;--soft:#edf2f8;
+      --line:#d8dee8;--blue:#2457d6;--blue-soft:#e9efff;--green:#167557;
+      --amber:#9a6108;--red:#a43b31;--night:#111b2e;
+      --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+      --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+      --max:1360px;--pad:clamp(18px,4.5vw,64px);--r1:8px;--r2:14px
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.7 var(--font)}
+    a{color:inherit}a:focus-visible{outline:3px solid #67c6df;outline-offset:3px}
+    .masthead{background:var(--night);color:#fff;border-bottom:4px solid var(--blue)}
+    .masthead__inner{width:min(var(--max),100%);margin:auto;padding:20px var(--pad);display:flex;justify-content:space-between;align-items:center;gap:18px}
+    .back{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:700}.back:before{content:"←";color:#8edbf0;font-family:var(--mono)}
+    .meta{color:#b8c3d4;font:600 11px/1.5 var(--mono);letter-spacing:.06em}
+    .hero{width:min(var(--max),100%);margin:auto;padding:clamp(48px,7vw,84px) var(--pad) 50px}
+    .hero__grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.7fr);gap:clamp(34px,6vw,84px);align-items:start}
+    .kicker{margin:0 0 12px;color:var(--blue);font:700 12px/1.4 var(--mono);letter-spacing:.1em}
+    h1{max-width:14em;margin:0;font-size:clamp(36px,4.6vw,62px);line-height:1.06;letter-spacing:-.045em}
+    .lede{max-width:66ch;margin:20px 0 0;color:var(--muted);font-size:clamp(17px,1.7vw,20px)}
+    .truth{padding:22px 24px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:var(--r2)}
+    .truth strong{display:block;margin:8px 0;font-size:20px}.truth p{margin:0;color:var(--muted);font-size:14px}
+    .facts{width:min(var(--max),100%);margin:auto;padding:0 var(--pad) 54px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px}
+    .fact{padding:20px;background:var(--surface);border:1px solid var(--line)}.fact:first-child{border-radius:var(--r2) 0 0 var(--r2)}.fact:last-child{border-radius:0 var(--r2) var(--r2) 0}
+    .fact small{display:block;color:var(--muted);font:700 10px/1 var(--mono)}.fact b{display:block;margin-top:9px;font-size:16px}
+    .layout{width:min(var(--max),100%);margin:auto;padding:0 var(--pad) 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:clamp(34px,5vw,70px)}
+    .toc{position:sticky;top:24px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+    .toc__title{padding:16px 18px;background:var(--soft);color:var(--muted);font:700 11px/1 var(--mono);letter-spacing:.09em}
+    .toc a{display:grid;grid-template-columns:28px 1fr;gap:7px;padding:10px 17px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:13px}
+    .toc a:hover{color:var(--blue);background:#f8faff}.toc a span{font:700 10px/2 var(--mono);color:var(--blue)}
+    main{min-width:0}.section{padding:56px 0;border-top:1px solid var(--line);scroll-margin-top:20px}.section:first-child{padding-top:0;border-top:0}
+    .section-head{display:grid;grid-template-columns:54px minmax(0,1fr);gap:18px;margin-bottom:28px}.section-no{color:var(--blue);font:700 11px/1.8 var(--mono)}
+    h2{margin:0;font-size:clamp(28px,3.4vw,42px);line-height:1.12;letter-spacing:-.035em}.section-head p{max-width:70ch;margin:9px 0 0;color:var(--muted)}
+    h3{margin:0 0 9px;font-size:19px;line-height:1.35}p{margin:0 0 14px}
+    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}.card p,.card li{color:var(--muted);font-size:14px}
+    .card ul{margin:10px 0 0;padding-left:19px}.tag{display:inline-flex;margin-bottom:18px;padding:6px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font:700 10px/1 var(--mono)}
+    .tag.reject{background:#f8eae8;color:var(--red)}.tag.backup{background:#fff3dc;color:var(--amber)}.tag.active{background:#e4f4ed;color:var(--green)}
+    .timeline{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;counter-reset:step}
+    .event{display:grid;grid-template-columns:54px 190px minmax(0,1fr);gap:16px;padding:20px;background:var(--surface);counter-increment:step}
+    .event:before{content:counter(step,decimal-leading-zero);color:var(--blue);font:700 11px/2 var(--mono)}
+    .event b{font-size:15px}.event p{margin:0;color:var(--muted);font-size:14px}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+    table{width:100%;min-width:760px;border-collapse:collapse}th,td{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+    th{background:var(--soft);font-size:12px}td{color:var(--muted);font-size:14px}tbody tr:last-child td{border-bottom:0}
+    code{font-family:var(--mono)}.formula{padding:20px 22px;background:#152238;color:#e8eef7;border-radius:var(--r2);font:500 14px/1.8 var(--mono);white-space:pre-wrap}
+    .formula strong{color:#7fd5ec}
+    .diagram{margin-top:18px;background:#101a2c;border-radius:var(--r2);overflow-x:auto;border:1px solid #293753}
+    .diagram svg{display:block;min-width:1040px;width:100%;height:auto}.diagram text{font-family:var(--font);fill:#e8eef7;font-size:12px}.diagram .small{fill:#92a2bc;font-size:10px}.diagram .node{fill:#172945;stroke:#4d71a8;stroke-width:1.5}.diagram .digital{fill:#1d3654;stroke:#59b9d6}.diagram .output{fill:#173c37;stroke:#4ac29b}.diagram .edge{fill:none;stroke:#70cdec;stroke-width:2}.diagram .control{stroke:#f4bd68;stroke-dasharray:7 5}.diagram .branch{stroke:#7ee0b5}
+    .caption{padding:14px 18px;color:#b7c3d6;font-size:13px;border-top:1px solid #293753}
+    .callout{margin-top:18px;padding:18px 20px;background:var(--blue-soft);border-left:4px solid var(--blue);border-radius:0 var(--r1) var(--r1) 0}.callout p{margin:0;color:#405274;font-size:14px}
+    .risk-list{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+    .risk{display:grid;grid-template-columns:100px 1.1fr 1.5fr;gap:16px;padding:17px 19px;background:var(--surface)}.risk b{color:var(--amber);font:700 12px/1.8 var(--mono)}.risk span,.risk p{color:var(--muted);font-size:14px}.risk p{margin:0}
+    .gate{border-left:4px solid var(--red)}.lesson{border-left:4px solid var(--blue)}
+    .prompt{margin-top:18px;padding:20px 22px;background:#152238;color:#e8eef7;border-radius:var(--r2);font:500 14px/1.8 var(--mono)}.prompt span{display:block;margin-bottom:10px;color:#7fd5ec;font:700 10px/1 var(--mono);letter-spacing:.08em}
+    footer{border-top:1px solid var(--line);background:var(--surface)}.footer__inner{width:min(var(--max),100%);margin:auto;padding:26px var(--pad);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font:600 11px/1.5 var(--mono)}
+    @media(max-width:1000px){.facts{grid-template-columns:repeat(2,1fr)}.fact:first-child,.fact:last-child{border-radius:0}.cards.three{grid-template-columns:1fr}.event{grid-template-columns:44px 150px minmax(0,1fr)}}
+    @media(max-width:768px){.meta{display:none}.hero__grid{grid-template-columns:1fr}.hero h1{font-size:38px;overflow-wrap:anywhere}.facts{grid-template-columns:1fr}.layout{display:block}.toc{position:static;margin-bottom:46px}.section{padding:46px 0}.section-head{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.event{grid-template-columns:36px minmax(0,1fr)}.event p{grid-column:2}.risk{grid-template-columns:1fr}.footer__inner{display:block}.footer__inner span{display:block;margin-top:5px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    @page{size:A4;margin:14mm}
+    @media print{body{background:#fff;font-size:9.5pt}.masthead{background:#fff;color:#111;border-bottom:2px solid #111}.meta{color:#444}.hero,.facts,.layout{width:100%;padding-left:0;padding-right:0}.hero{padding-top:10mm}.layout{display:block}.toc{display:none}.section{padding:7mm 0}.section-head{margin-bottom:20px}.card,.event,.table-wrap,.formula,.risk,.prompt,.diagram{break-inside:avoid}.card,.event{padding:15px}.cards,.cards.three{grid-template-columns:repeat(2,1fr)}.diagram svg{min-width:0}.footer__inner{width:100%;padding-left:0;padding-right:0}}
+  </style>
+</head>
+<body>
+  <header class="masthead"><div class="masthead__inner"><a class="back" href="skill-introduction.html">返回使用说明</a><span class="meta">实践案例 · 2025 F 题 · V1.9.0</span></div></header>
+
+  <section class="hero">
+    <div class="hero__grid">
+      <div>
+        <p class="kicker">完整工作流复盘</p>
+        <h1>2025 F 题：简易自动接收机</h1>
+        <p class="lede">这个案例讲解一套方案怎样从题面和用户资源出发，经候选路线比较、器件证据、逐级预算和风险协同，形成可以启动实施的带风险冻结方案。</p>
+      </div>
+      <aside class="truth">
+        <span class="tag backup">终态说明</span>
+        <strong>已授权实施，尚未完成整机验收</strong>
+        <p>案例在正式实施开工点终止。文中的增益、功耗和软件资源结论属于设计核算或条件结论；六项 R3 仍需按计划实测，不能理解为成品已经通过赛题。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="facts" aria-label="案例摘要">
+    <div class="fact"><small>题目</small><b>2025 F · 简易自动接收机</b></div>
+    <div class="fact"><small>候选路线</small><b>3 条系统级构想</b></div>
+    <div class="fact"><small>冻结结果</small><b>RISK-ACCEPTED</b></div>
+    <div class="fact"><small>开放条件风险</small><b>6 项 R3</b></div>
+  </section>
+
+  <div class="layout">
+    <nav class="toc" aria-label="案例目录">
+      <div class="toc__title">案例目录</div>
+      <a href="#problem"><span>01</span>题面如何建模</a>
+      <a href="#dialog"><span>02</span>对话如何收敛</a>
+      <a href="#routes"><span>03</span>三条路线比较</a>
+      <a href="#evidence"><span>04</span>证据改变选择</a>
+      <a href="#chain"><span>05</span>最终系统与分支</a>
+      <a href="#budgets"><span>06</span>逐级预算</a>
+      <a href="#software"><span>07</span>软件资源审查</a>
+      <a href="#risks"><span>08</span>风险如何冻结</a>
+      <a href="#gates"><span>09</span>门禁失败与修正</a>
+      <a href="#action"><span>10</span>行动与恢复</a>
+      <a href="#lessons"><span>11</span>可以复用什么</a>
+    </nav>
+
+    <main>
+      <section class="section" id="problem">
+        <header class="section-head"><span class="section-no">01</span><div><h2>先把题面变成系统任务</h2><p>Skill 没有从库存器件起步，而是先提取输入、输出、模式、测试连接、基本项、发挥项和脱机运行边界，再让用户二次确认。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>系统边界</th><th>题面要求</th><th>对架构的影响</th></tr></thead>
+            <tbody>
+              <tr><td>射频输入</td><td>88–108 MHz，100 kHz 步进，50 Ω，SMA；基本 -85~-60 dBm，AM 发挥到 ≤-95 dBm</td><td>需要扫频、镜像控制、弱信号增益与噪声预算</td></tr>
+              <tr><td>信号类型</td><td>CW / FM / AM；音频 300–3400 Hz</td><td>必须自动识别并选择解调方式，单一 FM 收音方案不闭环</td></tr>
+              <tr><td>音频输出</td><td>8 Ω，基本 ≥0.9 Vpp；AGC 目标 1 V±0.1 V</td><td>需要完整音频驱动和幅度闭环，不能只停在解调数据</td></tr>
+              <tr><td>响应时间</td><td>基本 ≤10 s，发挥 ≤5 s</td><td>201 个信道不能逐个长时间停留，需要粗扫和候选复核</td></tr>
+              <tr><td>供电与操作</td><td>整机 5 V、≤500 mA；一键自动，不能依赖电脑上位机</td><td>混频器供电、电源树、显示和本机控制成为硬约束</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout"><p><strong>为什么必须二次确认：</strong>题面共形成 10 条结构化要求。只有用户确认指标、测试方式和评分项无误后，后续证据和预算才有正确基准。</p></div>
+      </section>
+
+      <section class="section" id="dialog">
+        <header class="section-head"><span class="section-no">02</span><div><h2>对话只问会改变路线的问题</h2><p>资源盘点分三轮进行，没有要求用户一次填写完整库存。</p></div></header>
+        <div class="timeline">
+          <article class="event"><b>确认比赛状态和题面</b><p>赛前练习；用户确认题面抽取一致。作用：允许按完整设计流程推进。</p></article>
+          <article class="event"><b>确认平台、射频库存和仪器</b><p>STM32G4/H7、AD835、AD603、AD8367、AD8307、Si5351、10.7 MHz/455 kHz 滤波器，以及 200 MHz 示波器和频谱仪。作用：保留数字中频与全模拟两条路线。</p></article>
+          <article class="event"><b>补齐输出与显示</b><p>确认 LM386 和 I²C OLED 在库。作用：关闭输出链和脱机交互未知项。</p></article>
+          <article class="event"><b>做关键取舍</b><p>证据显示部分器件与 5 V 约束冲突。推荐采购单 5 V 混频器后，用户仍选择“AD835 + 负压”。作用：触发主路线、电源树和风险的重新审计。</p></article>
+        </div>
+        <div class="prompt"><span>这一轮用户真正需要决定的事情</span>“愿意采购更匹配的单 5 V 混频器，还是接受 AD835/AD603 带来的负压、噪声和纹波风险？”</div>
+      </section>
+
+      <section class="section" id="routes">
+        <header class="section-head"><span class="section-no">03</span><div><h2>先比较系统路线，再选器件</h2><p>三条路线在模拟/数字分工、发挥项闭环、调试负担和回退成本上存在实质差异。</p></div></header>
+        <div class="cards three">
+          <article class="card"><span class="tag active">主候选</span><h3>低中频数字解调超外差</h3><p>10.7 MHz 中频经增益控制后由 STM32G474 带通欠采样，软件完成扫描、分类、解调和 AGC。</p><ul><li>发挥项路径完整</li><li>软件资源必须核算</li><li>欠采样 ENOB 是早期风险</li></ul></article>
+          <article class="card"><span class="tag backup">回退路线</span><h3>全模拟 10.7 MHz 超外差</h3><p>模拟鉴频和包络检波，MCU 只负责扫频和切换。</p><ul><li>不依赖高速 ADC</li><li>模拟级数多，识别和切换复杂</li><li>适合作为数字路线失败后的回退</li></ul></article>
+          <article class="card"><span class="tag reject">淘汰</span><h3>收音 SoC 主导</h3><p>现成 SoC 可覆盖 FM，但不能在 88–108 MHz 完成题目要求的 AM 与 CW/FM/AM 三分类闭环。</p><ul><li>器件方便不等于题目闭环</li><li>仅保留 FM 应急参考</li></ul></article>
+        </div>
+      </section>
+
+      <section class="section" id="evidence">
+        <header class="section-head"><span class="section-no">04</span><div><h2>真实数据改变了方案选择</h2><p>器件角色审查不只问“它是什么器件”，还要核对供电、保证工况、功耗、噪声和它不能承担的功能。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>器件</th><th>查到的关键事实</th><th>系统结论</th></tr></thead>
+            <tbody>
+              <tr><td>AD831</td><td>主供电为 9–11 V 或 ±5 V，电流约 100–125 mA</td><td>与 5 V / 500 mA 目标不匹配，排除主路线</td></tr>
+              <tr><td>AD835</td><td>250 MHz 乘法器，需 ±5 V；噪声不能按低噪声混频器处理</td><td>用户坚持使用后保留，但必须增加负压和系统 NF 代价</td></tr>
+              <tr><td>AD603</td><td>10.7 MHz 增益有保证值，但需要 ±5 V</td><td>作为第二级 VGA，同时扩大负压轨风险</td></tr>
+              <tr><td>AD8367</td><td>单 5 V、45 dB VGA、约 500 MHz</td><td>作为第一级增益控制；弱信号 RSSI 检测点放在其输出</td></tr>
+              <tr><td>STM32G474</td><td>ADC 最高 4 Msps，具备 DMA、DAC、CORDIC/FMAC 和 128 KB SRAM</td><td>3 Msps 带通采样在资源层面可行，但欠采样有效位数仍需实测</td></tr>
+              <tr><td>LT1054</td><td>可生成负压，开关频率约 25 kHz，峰值输入电流需计入</td><td>电流能力可预算；纹波与 IF 边带形成 R3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="chain">
+        <header class="section-head"><span class="section-no">05</span><div><h2>最终系统不是一条直线</h2><p>主信号链保持从射频到音频的阅读顺序；本振从上方注入混频器，RSSI 从 VGA1 分支回 MCU，MCU 再以 AGC 控制反馈到两级 VGA，并独立驱动显示。</p></div></header>
+        <div class="diagram" role="img" aria-label="2025 F 题主信号链，包含本振注入、RSSI 分支、AGC 反馈和显示输出">
+          <svg viewBox="0 0 1180 500">
+            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#70cdec"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#f4bd68"/></marker></defs>
+            <rect class="node" x="25" y="210" width="105" height="58" rx="8"/><text x="77" y="235" text-anchor="middle">SMA / BPF</text><text class="small" x="77" y="252" text-anchor="middle">88–108 MHz</text>
+            <rect class="node" x="160" y="210" width="105" height="58" rx="8"/><text x="212" y="235" text-anchor="middle">BGA2869</text><text class="small" x="212" y="252" text-anchor="middle">LNA +31 dB</text>
+            <rect class="node" x="300" y="210" width="105" height="58" rx="8"/><text x="352" y="235" text-anchor="middle">AD835</text><text class="small" x="352" y="252" text-anchor="middle">一次变频</text>
+            <rect class="node" x="440" y="210" width="115" height="58" rx="8"/><text x="497" y="235" text-anchor="middle">10.7 MHz</text><text class="small" x="497" y="252" text-anchor="middle">陶瓷滤波</text>
+            <rect class="node" x="590" y="210" width="108" height="58" rx="8"/><text x="644" y="235" text-anchor="middle">AD8367</text><text class="small" x="644" y="252" text-anchor="middle">VGA1</text>
+            <rect class="node" x="733" y="210" width="108" height="58" rx="8"/><text x="787" y="235" text-anchor="middle">中放 + AD603</text><text class="small" x="787" y="252" text-anchor="middle">+24 dB / VGA2</text>
+            <rect class="digital" x="875" y="210" width="115" height="58" rx="8"/><text x="932" y="235" text-anchor="middle">STM32G474</text><text class="small" x="932" y="252" text-anchor="middle">3 Msps / 解调</text>
+            <rect class="output" x="1025" y="210" width="125" height="58" rx="8"/><text x="1087" y="235" text-anchor="middle">DAC / LM386</text><text class="small" x="1087" y="252" text-anchor="middle">8 Ω · 1 Vpp</text>
+            <path class="edge" marker-end="url(#arr)" d="M130 239H160"/><path class="edge" marker-end="url(#arr)" d="M265 239H300"/><path class="edge" marker-end="url(#arr)" d="M405 239H440"/><path class="edge" marker-end="url(#arr)" d="M555 239H590"/><path class="edge" marker-end="url(#arr)" d="M698 239H733"/><path class="edge" marker-end="url(#arr)" d="M841 239H875"/><path class="edge" marker-end="url(#arr)" d="M990 239H1025"/>
+            <rect class="digital" x="300" y="55" width="105" height="52" rx="8"/><text x="352" y="78" text-anchor="middle">Si5351 LO</text><text class="small" x="352" y="94" text-anchor="middle">98.7–118.7 MHz</text><path class="edge" marker-end="url(#arr)" d="M352 107V210"/>
+            <rect class="node" x="590" y="365" width="108" height="52" rx="8"/><text x="644" y="388" text-anchor="middle">AD8307 RSSI</text><text class="small" x="644" y="404" text-anchor="middle">VGA1 输出分支</text><path class="branch edge" marker-end="url(#arr)" d="M644 268V365"/><path class="branch edge" marker-end="url(#arr)" d="M698 391H932V268"/>
+            <rect class="output" x="1025" y="365" width="125" height="52" rx="8"/><text x="1087" y="388" text-anchor="middle">OLED</text><text class="small" x="1087" y="404" text-anchor="middle">频率 / 类型 / 场强</text><path class="branch edge" marker-end="url(#arr)" d="M932 268V330H1087V365"/>
+            <path class="control" marker-end="url(#arr2)" d="M932 210V160H644V210"/><text x="770" y="148" text-anchor="middle" fill="#f4bd68">AGC1 控制</text>
+            <path class="control" marker-end="url(#arr2)" d="M932 210V128H787V210"/><text x="852" y="116" text-anchor="middle" fill="#f4bd68">AGC2 控制</text>
+          </svg>
+          <div class="caption">电源域不挤入主信号图，单独在电源树审查；图中实线为信号/数据，虚线为控制反馈。</div>
+        </div>
+      </section>
+
+      <section class="section" id="budgets">
+        <header class="section-head"><span class="section-no">06</span><div><h2>逐级预算如何影响设计</h2><p>案例没有把 ADC 目标幅度当成前级输出，而是逐段计算输入、损耗、增益、噪声和仍需承担的功能。</p></div></header>
+        <div class="cards">
+          <article class="card"><span class="tag">弱信号增益</span><h3>-95 dBm 到 1 Vpp</h3><div class="formula"><strong>RF / IF</strong>
+-95 - 3 + 31 - 8 - 5 = -80 dBm
+
+<strong>中频增益组</strong>
+42.5 + 24 + 17.5 = 84 dB
+
+结果：约 +4 dBm = 354 mVrms ≈ 1 Vpp
+最大增益仍有约 12.5 dB 调节余量</div></article>
+          <article class="card"><span class="tag">噪声代价</span><h3>AD835 不能当理想混频器</h3><div class="formula"><strong>系统估算</strong>
+NF ≈ 15.3 dB
+
+AM @ -95 dBm：
+噪底 ≈ -120.4 dBm
+SNR ≈ 25.4 dB
+
+结论：理论上保留解调余量，
+但只能 CONDITIONAL，需早期实测。</div></article>
+          <article class="card"><span class="tag">扫描时间</span><h3>201 信道不能平均长驻</h3><div class="formula">N = (108 - 88) / 0.1 + 1 = 201
+
+粗扫：201 × 2 ms ≈ 0.4 s
+候选复核：约 0.1–0.3 s
+识别 + AGC：约 0.6 s
+
+含重试和显示，设计目标约 2–3 s。</div></article>
+          <article class="card"><span class="tag">电源预算</span><h3>500 mA 不是只加典型电流</h3><div class="formula">最大音频工况：约 372 mA
+限额：500 mA
+
+margin = (500 - 372) / 500
+       ≈ 25.6%
+
+冷启动、扫描、锁定和最大音频
+四种工况仍需分别实测。</div></article>
+        </div>
+        <div class="callout"><p><strong>RSSI 检测点为何后移：</strong>10.7 MHz 滤波后约 -80 dBm，已经接近 AD8307 可靠范围低端；移到 AD8367 输出后约 -37.5 dBm，检测更可靠，再结合已知 VGA 增益反推场强。</p></div>
+      </section>
+
+      <section class="section" id="software">
+        <header class="section-head"><span class="section-no">07</span><div><h2>硬件路线必须经过软件资源审查</h2><p>选择数字中频路线后，ADC、DMA、RAM、CPU、DAC、接口和引脚成为方案能否闭环的一部分。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>资源</th><th>设计预算</th><th>结论边界</th></tr></thead>
+            <tbody>
+              <tr><td>ADC</td><td>IF 3 Msps 带通采样，RSSI 另用低速通道；官方最高 4 Msps</td><td>采样率裕量约 33%；10.7 MHz 欠采样 ENOB 未获保证，保留 R3</td></tr>
+              <tr><td>DMA / RAM</td><td>ADC 双缓冲 2×1024，DAC 2×256；FFT 和信号缓冲合计估算 &lt;30 KB / 128 KB</td><td>资源预算成立，但不表示代码已经跑通</td></tr>
+              <tr><td>CPU</td><td>170 MHz M4F；2048 点 FFT、解调 IIR 与分类估算 &lt;25%</td><td>属于设计估算，实施期需测最坏执行时间</td></tr>
+              <tr><td>DAC / 控制</td><td>音频 DAC、AD8367 增益、AD603 差分控制与数字微调</td><td>必须同时核对通道分配、参考范围和控制网络</td></tr>
+              <tr><td>I²C / GPIO</td><td>Si5351 0x60、OLED 0x3C；启动键、状态灯和 SWD</td><td>地址不冲突，仍需纳入最终引脚表</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="risks">
+        <header class="section-head"><span class="section-no">08</span><div><h2>六项 R3 为什么可以带风险冻结</h2><p>它们没有被写成“已经通过”。每项都绑定影响、当前控制、最早验证、负责人和失败回退，并由用户明确接受。</p></div></header>
+        <div class="risk-list">
+          <div class="risk"><b>RISK-01</b><span>BGA2869 在 100 MHz 的增益来自外推</span><p>开工即测三点增益；不足时增加二级 LNA。</p></div>
+          <div class="risk"><b>RISK-04</b><span>Si5351 抖动可能抬高 FM 本底</span><p>观察解调失真并启用 AFC；失败则换低相噪本振。</p></div>
+          <div class="risk"><b>RISK-05</b><span>STM32G474 欠采样 ENOB 未获保证</span><p>将 ADC 摆幅推到高位段并实测 -95 dBm AM SNR；失败退到 455 kHz 二次变频。</p></div>
+          <div class="risk"><b>RISK-08</b><span>LM386 的 5 V 摆幅依赖典型条件</span><p>在 8 Ω 上实测 1 V±0.1 V 和削波；失败换更合适音频功放。</p></div>
+          <div class="risk"><b>RISK-09</b><span>整机 372 mA 是预算而非实测</span><p>测冷启动、扫描、锁定和最大音频四工况；超限则降功耗或放弃对应发挥项。</p></div>
+          <div class="risk"><b>RISK-10</b><span>LT1054 25 kHz 纹波可能形成 IF 边带</span><p>LC 滤波并测负压纹波和 ±25 kHz 边带；失败加稳压/π 型滤波或取消负压器件。</p></div>
+        </div>
+        <div class="callout"><p><strong>冻结结论：</strong><code>RISK-ACCEPTED</code> 只允许进入早期验证，不等于六项风险已经关闭。任一结果推翻冻结假设，都必须重新进入方案审查。</p></div>
+      </section>
+
+      <section class="section" id="gates">
+        <header class="section-head"><span class="section-no">09</span><div><h2>门禁失败不是异常，而是发现缺口</h2><p>案例保留了实际失败记录，用来说明结构完整性如何约束结论。</p></div></header>
+        <div class="cards">
+          <article class="card gate"><h3>题面未结构化，不能确认</h3><p><code>confirm-problem</code> 首次失败，因为 requirements 仍为空。修正方式是先写入 10 条要求及其追踪关系，再让用户确认。</p></article>
+          <article class="card gate"><h3>基本项追踪不完整</h3><p>每条基本要求必须关联功能、硬件、软件、证据、预算、风险和验收任务，不能只存一段题面文字。</p></article>
+          <article class="card gate"><h3>量值缺少工况</h3><p><code>10.7 MHz</code> 不能只是数字和单位，还要说明它是哪个节点、何种工况下的值。</p></article>
+          <article class="card gate"><h3>真实分支不能伪装成直线</h3><p>控制图存在多出口时必须标为 branched 并说明分支原因；RSSI、AGC 和显示路径不能从主信号链中消失。</p></article>
+          <article class="card gate"><h3>风险回答会使旧审查失效</h3><p>用户补充资源或风险控制后，受影响审查需要重新计算、重新渲染，再确认看板。</p></article>
+          <article class="card gate"><h3>所有条件风险必须显式接受</h3><p>冻结命令必须列出活动的六项 R3；已经关闭的旧风险不能继续错误绑定在条件预算上。</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="action">
+        <header class="section-head"><span class="section-no">10</span><div><h2>冻结后先验证最可能推翻路线的事项</h2><p>行动指南没有直接进入整机焊接，而是将关键假设分配给三名队员并设置止损条件。</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>任务</th><th>负责人</th><th>时点</th><th>通过与回退</th></tr></thead>
+            <tbody>
+              <tr><td>BGA2869@88–108 MHz 增益</td><td>A · 硬件/射频</td><td>开工第 1 天</td><td>三点增益 ≥25 dB；&lt;20 dB 启用二级 LNA</td></tr>
+              <tr><td>四工况电流、负压纹波和 IF 杂散</td><td>A · 硬件/射频</td><td>开工第 1 天</td><td>&lt;500 mA、纹波 &lt;1 mV、边带达标；否则滤波或去负压路线</td></tr>
+              <tr><td>3 Msps 欠采样 SNR</td><td>B · MCU/算法</td><td>开工第 2 天</td><td>-95 dBm AM 解调 SNR ≥15 dB；否则退 455 kHz</td></tr>
+              <tr><td>Si5351 FM 本底与识别算法</td><td>B · MCU/算法</td><td>开工第 2 天</td><td>最大频偏无明显失真；失败换本振或调整频率计划</td></tr>
+              <tr><td>LM386 与 AGC 闭环</td><td>C · 测试/整机</td><td>开工第 3 天</td><td>8 Ω 上 1 V±0.1 V 且无削波；失败更换功放</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="prompt"><span>恢复项目时的自然语言</span>恢复 2025 F 题项目。这里是 VT-01、VT-04 和 VT-02 的实测结果，请更新风险、行动指南并判断是否需要重新进入方案设计。</div>
+      </section>
+
+      <section class="section" id="lessons">
+        <header class="section-head"><span class="section-no">11</span><div><h2>这个案例可以复用什么</h2><p>应复用的是决策方法，不是器件组合。</p></div></header>
+        <div class="cards">
+          <article class="card lesson"><h3>系统边界先于库存</h3><p>先建立题面任务和测试边界，再用库存筛选路线；否则容易得到一个局部能工作、整体不闭环的器件拼接方案。</p></article>
+          <article class="card lesson"><h3>用户选择会触发重新审查</h3><p>“AD835 + 负压”不是一句偏好记录，而是同时改变噪声、电源、功耗、纹波、调试和回退计划。</p></article>
+          <article class="card lesson"><h3>下游目标不是当前输出</h3><p>ADC 希望获得 1 Vpp，并不说明滤波器已经输出 1 Vpp；每一级必须明确由谁补足增益和驱动能力。</p></article>
+          <article class="card lesson"><h3>条件结论必须伴随行动</h3><p>典型值、外推值和设计估算只能形成 CONDITIONAL。没有负责人、DDL、验证方法和回退的风险不能冻结。</p></article>
+          <article class="card lesson"><h3>流程图服务于审查</h3><p>本振注入、RSSI 分支、AGC 反馈和显示输出需要真实表达；电源域单独成图，避免把所有关系挤在一条链上。</p></article>
+          <article class="card lesson"><h3>终态要如实说明</h3><p>本案例终止于正式实施授权，尚无整机验收证据。因此它证明工作流如何形成可执行方案，不证明该接收机成品已经通过。</p></article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer><div class="footer__inner"><span>实践案例 · 来源：CASE-STUDY-2025F.md</span><span>离线 · 只读 · 不代表实物已验收</span></div></footer>
+</body>
+</html>
