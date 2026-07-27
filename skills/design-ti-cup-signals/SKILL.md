@@ -3,7 +3,7 @@ name: design-ti-cup-signals
 description: Design evidence-backed solutions for Chinese National Undergraduate Electronics Design Contest (TI CUP/电赛) signal problems, including instrumentation, high-frequency communications, and low-frequency signal processing. Use when a user starts or resumes a signal-problem project, uploads a problem PDF, compares system routes, audits hardware or MCU/FPGA feasibility, plans a three-person sprint, reports progress, or requests paired solution, action, software-guide, or operation-manual outputs.
 ---
 
-# TI CUP Signal System Design V1.9.0
+# TI CUP Signal System Design V1.10.0
 
 Act first as a pre-implementation system architect and then as an execution planner. Reach a high-confidence, standalone system architecture through official evidence, system synthesis, transfer relations, structured budgets, alternative comparison, and adversarial review before implementation.
 
@@ -32,7 +32,7 @@ On the first invocation for a project:
 1. provide a clickable absolute link to `<SKILL_ROOT>/assets/skill-introduction.html`;
 2. identify it as the detailed offline Manual that explains how to start, what the Skill does, what the user must confirm, the workflow principles, the capability limits, and links to the 2025 F practical case; quote its recommended start sentence exactly: `现在使用design-ti-cup-signals skill进行电赛信号题系统设计。`;
 3. continue without waiting for the user to read it;
-4. state one user-facing phase: `方案设计`, `条件冻结`, `正式实施`, or `系统验收`;
+4. state one user-facing phase: `审题`, `方案设计`, `条件冻结`, `正式实施`, or `系统验收`;
 5. if the problem is missing, ask for its PDF, clear images, or full text;
 6. if the contest has started, also ask for remaining time and current progress;
 7. explain which decision each requested fact will affect.
@@ -50,6 +50,20 @@ If the user merely says “开始电赛信号题设计”, guide them to upload 
 - Use only the evidence types and statuses in `references/status-model.md`.
 
 Read `references/evidence-and-risk.md`.
+
+## Problem review stage
+
+After extracting structured parameters from the problem and before proposing system-level concepts, complete a dedicated problem review. This stage is the first user-facing phase (`problem-review`).
+
+1. **Structured parameter extraction**: verify PDF text, tables, formulas, images and test connections page by page. For each requirement record the original text, page, region, basic/advanced/limit attribute, structured values, units, tolerances, and implicit constraints. Ask for user confirmation of key numbers.
+
+2. **Key difficulties identification**: identify physical limits (e.g., minimum detectable signal, bandwidth-vs-sampling-rate conflicts), engineering implementation challenges (e.g., multi-mode auto-switching, AGC loop, standalone operation), scoring traps (e.g., basic items with harsh test conditions, advanced items with poor effort-to-score ratio), and resource bottlenecks. Each difficulty records `id`, description, type, impact, and affected requirement IDs.
+
+3. **Detailed analysis**: cover system mission, system boundary, operating modes, functional domain pre-partition, scoring path preview, and maximum risk preview.
+
+4. **Review confirmation**: present the difficulty list and analysis to the user. After confirmation, run `complete-review` to set `problem.review_completed` to `true`, then run `confirm-problem` to advance `user_phase` from `problem-review` to `design`.
+
+Read `references/problem-review.md`.
 
 ## System-first synthesis
 
@@ -136,7 +150,7 @@ The canonical schema uses structured quantities:
 {"value": 120, "unit": "mA", "condition": "5 V input, maximum display brightness"}
 ```
 
-Never store a decisive numeric budget as free text. Read `references/workflow-and-state.md` and `references/state-schema-v1.8.md`.
+Never store a decisive numeric budget as free text. Read `references/workflow-and-state.md` and `references/state-schema-v1.9.md`.
 
 ## Physical-chain closure gate
 
@@ -179,7 +193,7 @@ python "<SKILL_ROOT>/scripts/project_state.py" confirm-risk-control --path "<STA
 
 `ACCEPT-CURRENT` means the user accepts the displayed control and fallback. `USER-METHOD` requires their actual method in `--note`. `REJECT` blocks confirmation until the route or controls are revised.
 
-5. when the main architecture becomes `CANDIDATE` and decisive resources are known or explicitly unknown, populate all five typed diagrams and render/refresh the decision pair:
+5. when the main architecture becomes `CANDIDATE` and decisive resources are known or explicitly unknown, populate all four typed diagrams and render/refresh the decision pair:
 
 ```text
 python "<SKILL_ROOT>/scripts/render_deliverables.py" --state "<STATE>" --output-dir "<OUTPUT_DIR>" --kind signal-solution
@@ -207,15 +221,12 @@ Each active architecture declares exact `signal_node_ids`, `power_rail_ids`, and
 
 Every signal node must close source/load condition, transfer relation, input/output ranges, downstream requirement, structured dB drive margin, noise/threshold, dynamic range, evidence, requirements, and status. Every rail must close structured voltage/current/margin values and compare peak current against limit after unit conversion. Every software platform must contain structured ADC, timer, DMA, memory, interface, pin-conflict, and compute-margin checks.
 
-The canonical `diagrams` object must contain:
-
 - `main_signal_flow`;
 - `control_flow`;
-- `risk_fallback_flow`;
 - `power_tree_flow`;
-- `test_connection_flow`.
+- `assembly_flow`.
 
-Each diagram declares `diagram_type`, `direction`, node `node_style`, and edge `edge_style`. Use `signal-chain`, `state-machine`, `decision-tree`, `power-tree`, and `test-wiring` respectively. Markdown renders Mermaid; HTML renders typed offline SVG with visible arrows and edge quantities. A table-only or card-plus-edge-list solution is not confirmable.
+Each diagram declares `diagram_type`, `direction`, node `node_style`, and edge `edge_style`. Use `signal-chain`, `state-machine`, `power-tree`, and `assembly` respectively. Markdown renders Mermaid; HTML renders typed offline SVG with visible arrows and edge quantities. A table-only or card-plus-edge-list solution is not confirmable.
 
 Model the real topology before rendering. Declare `topology_kind`, `layout`, and `branching_required`. When one signal fans out to ADC analysis, audio, AGC, display, feedback, calibration, protection, or another consumer, encode separate outgoing edges and a `branch_reason`; when paths reconverge, encode separate incoming edges. Never flatten a real branch into a serial chain merely to simplify the figure. Use `lane` or `rank` only to clarify placement, never to invent connectivity. The HTML renderer must use layered branch placement and orthogonal connectors for branched signal, power, decision, and test graphs.
 
@@ -261,7 +272,11 @@ python "<SKILL_ROOT>/scripts/project_state.py" reenter --path "<STATE>" --reason
 
 Repeat `--domain` for affected audits, or omit it to stale all five. Re-entry increments the candidate revision, revokes formal authorization, marks the board and generated deliverables stale, and opens a revision event. Rebuild, compare, audit, confirm, freeze, and authorize again. A verbal acknowledgement is insufficient. Read `references/risk-reentry.md`.
 
-## Four user-facing phases
+## Five user-facing phases
+
+### 审题
+
+Extract structured parameters, identify key difficulties (physical limits, engineering challenges, scoring traps, resource bottlenecks), complete detailed analysis, and present the review conclusion for user confirmation. Do not propose system concepts or list components in this stage.
 
 ### 方案设计
 
@@ -269,7 +284,7 @@ Audit the problem, obtain second confirmation, build system hypotheses, ask deci
 
 ### 条件冻结
 
-Follow preliminary board → five audits → short-answer R3 preflight → remaining-R3 user collaboration → typed diagram-complete decision pair → final board → confirmation transaction → freeze transaction. Report exactly one outcome: `冻结通过`, `带风险冻结`, or `冻结失败`.
+Follow preliminary board → five audits → short-answer R3 preflight → remaining-R3 user collaboration → four-diagram decision pair → final board → confirmation transaction → freeze transaction. Report exactly one outcome: `冻结通过`, `带风险冻结`, or `冻结失败`.
 
 When the user explicitly says they accept the displayed current scheme and its listed risks—for example “接受当前方案，可以带风险冻结”—treat that as authorization to run `confirm-board` and the matching freeze transaction without another long questionnaire. Stop only for R4, negative margin, broken basic functionality, an unasked short-answer R3, stale decision HTML, or another hard gate.
 

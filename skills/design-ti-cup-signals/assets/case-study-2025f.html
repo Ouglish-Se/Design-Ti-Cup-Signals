@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="design-ti-cup-signals 的 2025 电赛 F 题实践案例讲解">
-  <title>实践案例：2025 F 题简易自动接收机 · V1.9.0</title>
+  <title>实践案例：2025 F 题简易自动接收机 · V1.10.0</title>
   <style>
     :root{
       --ink:#101828;--muted:#5d6879;--paper:#f5f7fa;--surface:#fff;--soft:#edf2f8;
@@ -71,7 +71,7 @@
   </style>
 </head>
 <body>
-  <header class="masthead"><div class="masthead__inner"><a class="back" href="skill-introduction.html">返回使用说明</a><span class="meta">实践案例 · 2025 F 题 · V1.9.0</span></div></header>
+  <header class="masthead"><div class="masthead__inner"><a class="back" href="skill-introduction.html">返回使用说明</a><span class="meta">实践案例 · 2025 F 题 · V1.10.0</span></div></header>
 
   <section class="hero">
     <div class="hero__grid">
@@ -99,16 +99,17 @@
     <nav class="toc" aria-label="案例目录">
       <div class="toc__title">案例目录</div>
       <a href="#problem"><span>01</span>题面如何建模</a>
-      <a href="#dialog"><span>02</span>对话如何收敛</a>
-      <a href="#routes"><span>03</span>三条路线比较</a>
-      <a href="#evidence"><span>04</span>证据改变选择</a>
-      <a href="#chain"><span>05</span>最终系统与分支</a>
-      <a href="#budgets"><span>06</span>逐级预算</a>
-      <a href="#software"><span>07</span>软件资源审查</a>
-      <a href="#risks"><span>08</span>风险如何冻结</a>
-      <a href="#gates"><span>09</span>门禁失败与修正</a>
-      <a href="#action"><span>10</span>行动与恢复</a>
-      <a href="#lessons"><span>11</span>可以复用什么</a>
+      <a href="#review"><span>02</span>审题如何驱动方案</a>
+      <a href="#dialog"><span>03</span>对话如何收敛</a>
+      <a href="#routes"><span>04</span>三条路线比较</a>
+      <a href="#evidence"><span>05</span>证据改变选择</a>
+      <a href="#chain"><span>06</span>最终系统与分支</a>
+      <a href="#budgets"><span>07</span>逐级预算</a>
+      <a href="#software"><span>08</span>软件资源审查</a>
+      <a href="#risks"><span>09</span>风险如何冻结</a>
+      <a href="#gates"><span>10</span>门禁失败与修正</a>
+      <a href="#action"><span>11</span>行动与恢复</a>
+      <a href="#lessons"><span>12</span>可以复用什么</a>
     </nav>
 
     <main>
@@ -126,11 +127,23 @@
             </tbody>
           </table>
         </div>
+        <div class="callout" style="margin-top:18px;"><p><strong>审题结论：</strong>重难点识别——①-95 dBm 弱信号 AM 解调（物理极限，决定前端增益与噪声预算）；②201 信道自动扫描与三模式识别（工程实现，决定扫描策略与软件资源）；③整机 5V/500mA 约束（资源瓶颈，限制器件选择与电源树设计）。用户确认后进入方案设计。</p></div>
         <div class="callout"><p><strong>为什么必须二次确认：</strong>题面共形成 10 条结构化要求。只有用户确认指标、测试方式和评分项无误后，后续证据和预算才有正确基准。</p></div>
       </section>
 
+      <section class="section" id="review">
+        <header class="section-head"><span class="section-no">02</span><div><h2>审题如何驱动方案</h2><p>审题不是摘抄参数，而是从工程角度识别题目难点，为方案设计提供约束地图。</p></div></header>
+        <div class="cards">
+          <article class="card"><span class="tag">物理极限</span><h3>-95 dBm AM 解调</h3><p>弱信号需要前端增益、噪声预算和 SNR 核算。这不是器件选择问题，而是物理约束。</p></article>
+          <article class="card"><span class="tag">工程实现</span><h3>201 信道 + 三模式自动识别</h3><p>扫描时间、分类算法和 AGC 闭环同时约束软件资源和响应时间。</p></article>
+          <article class="card"><span class="tag">资源瓶颈</span><h3>5V / 500mA 整机约束</h3><p>混频器供电、负压轨、显示和音频功放共享有限功率预算。</p></article>
+          <article class="card"><span class="tag">评分陷阱</span><h3>基本项≠简单项</h3><p>基本项测试条件苛刻（-85 dBm、≤10s），不能因“基本”就低估难度。</p></article>
+        </div>
+        <div class="callout"><p><strong>审题结论如何影响路线：</strong>三条候选路线的差异点正是对上述重难点的不同应对策略。数字中频路线用软件解决扫描和识别；全模拟路线用硬件解决但牺牲灵活性；收音 SoC 路线无法覆盖三模式而淘汰。</p></div>
+      </section>
+
       <section class="section" id="dialog">
-        <header class="section-head"><span class="section-no">02</span><div><h2>对话只问会改变路线的问题</h2><p>资源盘点分三轮进行，没有要求用户一次填写完整库存。</p></div></header>
+        <header class="section-head"><span class="section-no">03</span><div><h2>对话只问会改变路线的问题</h2><p>资源盘点分三轮进行，没有要求用户一次填写完整库存。</p></div></header>
         <div class="timeline">
           <article class="event"><b>确认比赛状态和题面</b><p>赛前练习；用户确认题面抽取一致。作用：允许按完整设计流程推进。</p></article>
           <article class="event"><b>确认平台、射频库存和仪器</b><p>STM32G4/H7、AD835、AD603、AD8367、AD8307、Si5351、10.7 MHz/455 kHz 滤波器，以及 200 MHz 示波器和频谱仪。作用：保留数字中频与全模拟两条路线。</p></article>
@@ -141,7 +154,7 @@
       </section>
 
       <section class="section" id="routes">
-        <header class="section-head"><span class="section-no">03</span><div><h2>先比较系统路线，再选器件</h2><p>三条路线在模拟/数字分工、发挥项闭环、调试负担和回退成本上存在实质差异。</p></div></header>
+        <header class="section-head"><span class="section-no">04</span><div><h2>先比较系统路线，再选器件</h2><p>三条路线在模拟/数字分工、发挥项闭环、调试负担和回退成本上存在实质差异。</p></div></header>
         <div class="cards three">
           <article class="card"><span class="tag active">主候选</span><h3>低中频数字解调超外差</h3><p>10.7 MHz 中频经增益控制后由 STM32G474 带通欠采样，软件完成扫描、分类、解调和 AGC。</p><ul><li>发挥项路径完整</li><li>软件资源必须核算</li><li>欠采样 ENOB 是早期风险</li></ul></article>
           <article class="card"><span class="tag backup">回退路线</span><h3>全模拟 10.7 MHz 超外差</h3><p>模拟鉴频和包络检波，MCU 只负责扫频和切换。</p><ul><li>不依赖高速 ADC</li><li>模拟级数多，识别和切换复杂</li><li>适合作为数字路线失败后的回退</li></ul></article>
@@ -150,7 +163,7 @@
       </section>
 
       <section class="section" id="evidence">
-        <header class="section-head"><span class="section-no">04</span><div><h2>真实数据改变了方案选择</h2><p>器件角色审查不只问“它是什么器件”，还要核对供电、保证工况、功耗、噪声和它不能承担的功能。</p></div></header>
+        <header class="section-head"><span class="section-no">05</span><div><h2>真实数据改变了方案选择</h2><p>器件角色审查不只问“它是什么器件”，还要核对供电、保证工况、功耗、噪声和它不能承担的功能。</p></div></header>
         <div class="table-wrap">
           <table>
             <thead><tr><th>器件</th><th>查到的关键事实</th><th>系统结论</th></tr></thead>
@@ -167,7 +180,7 @@
       </section>
 
       <section class="section" id="chain">
-        <header class="section-head"><span class="section-no">05</span><div><h2>最终系统不是一条直线</h2><p>主信号链保持从射频到音频的阅读顺序；本振从上方注入混频器，RSSI 从 VGA1 分支回 MCU，MCU 再以 AGC 控制反馈到两级 VGA，并独立驱动显示。</p></div></header>
+        <header class="section-head"><span class="section-no">06</span><div><h2>最终系统不是一条直线</h2><p>主信号链保持从射频到音频的阅读顺序；本振从上方注入混频器，RSSI 从 VGA1 分支回 MCU，MCU 再以 AGC 控制反馈到两级 VGA，并独立驱动显示。</p></div></header>
         <div class="diagram" role="img" aria-label="2025 F 题主信号链，包含本振注入、RSSI 分支、AGC 反馈和显示输出">
           <svg viewBox="0 0 1180 500">
             <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#70cdec"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#f4bd68"/></marker></defs>
@@ -191,7 +204,7 @@
       </section>
 
       <section class="section" id="budgets">
-        <header class="section-head"><span class="section-no">06</span><div><h2>逐级预算如何影响设计</h2><p>案例没有把 ADC 目标幅度当成前级输出，而是逐段计算输入、损耗、增益、噪声和仍需承担的功能。</p></div></header>
+        <header class="section-head"><span class="section-no">07</span><div><h2>逐级预算如何影响设计</h2><p>案例没有把 ADC 目标幅度当成前级输出，而是逐段计算输入、损耗、增益、噪声和仍需承担的功能。</p></div></header>
         <div class="cards">
           <article class="card"><span class="tag">弱信号增益</span><h3>-95 dBm 到 1 Vpp</h3><div class="formula"><strong>RF / IF</strong>
 -95 - 3 + 31 - 8 - 5 = -80 dBm
@@ -230,7 +243,7 @@ margin = (500 - 372) / 500
       </section>
 
       <section class="section" id="software">
-        <header class="section-head"><span class="section-no">07</span><div><h2>硬件路线必须经过软件资源审查</h2><p>选择数字中频路线后，ADC、DMA、RAM、CPU、DAC、接口和引脚成为方案能否闭环的一部分。</p></div></header>
+        <header class="section-head"><span class="section-no">08</span><div><h2>硬件路线必须经过软件资源审查</h2><p>选择数字中频路线后，ADC、DMA、RAM、CPU、DAC、接口和引脚成为方案能否闭环的一部分。</p></div></header>
         <div class="table-wrap">
           <table>
             <thead><tr><th>资源</th><th>设计预算</th><th>结论边界</th></tr></thead>
@@ -246,7 +259,7 @@ margin = (500 - 372) / 500
       </section>
 
       <section class="section" id="risks">
-        <header class="section-head"><span class="section-no">08</span><div><h2>六项 R3 为什么可以带风险冻结</h2><p>它们没有被写成“已经通过”。每项都绑定影响、当前控制、最早验证、负责人和失败回退，并由用户明确接受。</p></div></header>
+        <header class="section-head"><span class="section-no">09</span><div><h2>六项 R3 为什么可以带风险冻结</h2><p>它们没有被写成“已经通过”。每项都绑定影响、当前控制、最早验证、负责人和失败回退，并由用户明确接受。</p></div></header>
         <div class="risk-list">
           <div class="risk"><b>RISK-01</b><span>BGA2869 在 100 MHz 的增益来自外推</span><p>开工即测三点增益；不足时增加二级 LNA。</p></div>
           <div class="risk"><b>RISK-04</b><span>Si5351 抖动可能抬高 FM 本底</span><p>观察解调失真并启用 AFC；失败则换低相噪本振。</p></div>
@@ -259,7 +272,7 @@ margin = (500 - 372) / 500
       </section>
 
       <section class="section" id="gates">
-        <header class="section-head"><span class="section-no">09</span><div><h2>门禁失败不是异常，而是发现缺口</h2><p>案例保留了实际失败记录，用来说明结构完整性如何约束结论。</p></div></header>
+        <header class="section-head"><span class="section-no">10</span><div><h2>门禁失败不是异常，而是发现缺口</h2><p>案例保留了实际失败记录，用来说明结构完整性如何约束结论。</p></div></header>
         <div class="cards">
           <article class="card gate"><h3>题面未结构化，不能确认</h3><p><code>confirm-problem</code> 首次失败，因为 requirements 仍为空。修正方式是先写入 10 条要求及其追踪关系，再让用户确认。</p></article>
           <article class="card gate"><h3>基本项追踪不完整</h3><p>每条基本要求必须关联功能、硬件、软件、证据、预算、风险和验收任务，不能只存一段题面文字。</p></article>
@@ -271,7 +284,7 @@ margin = (500 - 372) / 500
       </section>
 
       <section class="section" id="action">
-        <header class="section-head"><span class="section-no">10</span><div><h2>冻结后先验证最可能推翻路线的事项</h2><p>行动指南没有直接进入整机焊接，而是将关键假设分配给三名队员并设置止损条件。</p></div></header>
+        <header class="section-head"><span class="section-no">11</span><div><h2>冻结后先验证最可能推翻路线的事项</h2><p>行动指南没有直接进入整机焊接，而是将关键假设分配给三名队员并设置止损条件。</p></div></header>
         <div class="table-wrap">
           <table>
             <thead><tr><th>任务</th><th>负责人</th><th>时点</th><th>通过与回退</th></tr></thead>
@@ -288,7 +301,7 @@ margin = (500 - 372) / 500
       </section>
 
       <section class="section" id="lessons">
-        <header class="section-head"><span class="section-no">11</span><div><h2>这个案例可以复用什么</h2><p>应复用的是决策方法，不是器件组合。</p></div></header>
+        <header class="section-head"><span class="section-no">12</span><div><h2>这个案例可以复用什么</h2><p>应复用的是决策方法，不是器件组合。</p></div></header>
         <div class="cards">
           <article class="card lesson"><h3>系统边界先于库存</h3><p>先建立题面任务和测试边界，再用库存筛选路线；否则容易得到一个局部能工作、整体不闭环的器件拼接方案。</p></article>
           <article class="card lesson"><h3>用户选择会触发重新审查</h3><p>“AD835 + 负压”不是一句偏好记录，而是同时改变噪声、电源、功耗、纹波、调试和回退计划。</p></article>

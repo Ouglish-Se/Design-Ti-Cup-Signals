@@ -35,13 +35,13 @@ TITLES = {
 MANDATORY_DIAGRAMS = {
     "main_signal_flow": "总体信号链",
     "control_flow": "控制与软件流程",
-    "risk_fallback_flow": "风险判断与回退",
     "power_tree_flow": "电源树与电源域",
-    "test_connection_flow": "测试端口与仪器连接",
+    "assembly_flow": "整体装配框图",
 }
 ASSET_ROOT = Path(__file__).resolve().parents[1] / "assets"
 STATUS_I18N = {
     "design": "方案设计阶段",
+    "problem-review": "审题阶段",
     "conditional-freeze": "条件冻结阶段",
     "implementation": "正式实施阶段",
     "acceptance": "系统验收阶段",
@@ -78,9 +78,15 @@ STATUS_I18N = {
 DIAGRAM_TYPE_LABELS = {
     "signal-chain": "横向信号链",
     "state-machine": "控制状态机",
-    "decision-tree": "风险决策树",
     "power-tree": "分支电源树",
-    "test-wiring": "测试接线图",
+    "assembly": "整体装配框图",
+}
+
+RISK_LEVEL_TONE = {
+    "R1": "r1", "R2": "r2", "R3": "r3", "R4": "r4",
+}
+RISK_LEVEL_LABEL = {
+    "R1": "R1 · 低", "R2": "R2 · 中", "R3": "R3 · 高", "R4": "R4 · 严重",
 }
 
 
@@ -176,7 +182,7 @@ def validate_diagrams(state: dict) -> list[dict]:
         if diagram.get("layout") not in {"auto", "layered", "radial"}:
             raise ValueError(f"{diagram_id} lacks a valid layout")
         if diagram.get("topology_kind") not in {
-            "linear", "branched", "cyclic", "tree", "wiring",
+            "linear", "branched", "cyclic", "tree", "wiring", "assembly",
         }:
             raise ValueError(f"{diagram_id} lacks a valid topology_kind")
         if not isinstance(diagram.get("branching_required"), bool):
@@ -345,16 +351,8 @@ def solution_sections(state: dict) -> list[dict]:
     active_id = state.get("active_architecture_id")
     board = state.get("confirmation_board", {})
     requirements = state.get("problem", {}).get("requirements", [])
-    basic_rows = [
-        [field(item, ("text", "description", "requirement")),
-         "基本项", display_status(item.get("status") or "已建立追踪")]
-        for item in requirements if item.get("is_basic") is True
-    ]
-    advanced_rows = [
-        [field(item, ("text", "description", "requirement")),
-         "发挥项", display_status(item.get("status") or "待实施")]
-        for item in requirements if item.get("is_basic") is not True
-    ]
+    basic_count = sum(1 for item in requirements if item.get("is_basic") is True)
+    advanced_count = len(requirements) - basic_count
     task_lookup = {
         item.get("id"): item for item in state.get("tasks", []) if item.get("id")
     }
@@ -363,131 +361,116 @@ def solution_sections(state: dict) -> list[dict]:
         for item_id in board.get("early_verification_task_ids", [])
         if item_id in task_lookup
     ][:5]
-    fixed_board = [
-        {"title": "一句话结论", "type": "kv", "items": [
-            ("结论", board.get("one_line_conclusion")),
-        ]},
-        {"title": "主路线", "type": "kv", "items": [
-            ("主信号链", board.get("main_signal_chain")),
-            ("时钟/本振链", board.get("clock_tree")),
-            ("电源树", board.get("power_tree")),
-            ("控制数据链", board.get("control_data_chain")),
-            ("输出链", board.get("output_chain")),
-        ]},
-        {"title": "基础项闭环", **projected_table(
-            ["要求", "属性", "闭环结论"], basic_rows
-        )},
-        {"title": "发挥项策略", **projected_table(
-            ["要求", "属性", "策略"],
-            advanced_rows or [["无单列发挥项", "—", board.get("advanced_strategy")]],
-        )},
-        {"title": "关键计算", "type": "calculations",
-         "items": state.get("signal_chain_audit", {}).get(
-             "critical_calculations", []
-         )},
-        {"title": "必须早期验证", **projected_table(
-            ["任务", "DDL", "验收方法", "状态"],
-            [[field(item, ("title", "description", "id")), item.get("deadline"),
-              field(item, ("acceptance", "acceptance_limit", "method")),
-              display_status(item.get("status"))] for item in early_tasks],
-        )},
-        {"title": "风险和回退", **projected_table(
-            ["风险", "等级", "控制", "回退", "最早验证", "状态"],
+    open_risks = [
+        risk for risk in scoped_risks(state)
+        if str(risk.get("status", "")).upper()
+        not in {"CLOSED", "DONE", "VERIFIED", "ACCEPTED", "PASS"}
+    ]
+
+    # ── Section 0: Compact summary (≤6 lines) ──
+    summary_card = {"title": "方案摘要", "type": "kv", "items": [
+        ("结论", board.get("one_line_conclusion")),
+        ("主信号链", board.get("main_signal_chain")),
+        ("基础项/发挥项", f"{basic_count} 基础 / {advanced_count} 发挥"),
+        ("早期验证", f"{len(early_tasks)} 项"),
+        ("开放风险", f"{len(open_risks)} 项"),
+        ("确认语", board.get("risk_confirmation_statement")),
+    ]}
+
+    # ── Section 1-4: Diagrams (4 types) ──
+    diagram_group = {"title": "工程图", "type": "diagram-group",
+                     "diagrams": validate_diagrams(state)}
+
+    # ── Section 5: Signal chain budget (enhanced with chip model + characteristics) ──
+    signal_nodes = state.get("signal_chain_audit", {}).get("nodes", [])
+    chain_rows = []
+    for index, item in enumerate(signal_nodes):
+        chain_rows.append([
+            field(item, ("name", "label", "role"))
+            or f"信号处理第 {index + 1} 级",
+            field(item, ("chip_model", "chip", "part_number", "component"))
+            or "未指定",
+            field(item, ("chip_characteristics", "characteristics", "specs"))
+            or "需补充",
+            item.get("stage_role"),
+            item.get("input_level") or item.get("input_range"),
+            field(item, ("transfer_relation", "transfer", "transfer_kind"))
+            or field(item.get("transfer", {}), ("expression", "kind"))
+            or "未指定",
+            item.get("direct_output"),
+            item.get("downstream_target"),
+            item.get("gain_gap"),
+            item.get("gain_gap", {}).get("assigned_stage_id")
+            if isinstance(item.get("gain_gap"), dict) else None,
+            display_status(item.get("status")),
+        ])
+
+    chain_budget = {
+        "title": "信号链核算",
+        **projected_table(
+            [
+                "处理级", "芯片型号", "芯片关键特性", "角色",
+                "输入", "传递关系", "直接输出", "下游目标",
+                "缺口", "责任级", "结论",
+            ],
+            chain_rows,
+        ),
+    }
+
+    # ── Section 6: Critical calculations ──
+    calculations = {
+        "title": "关键计算",
+        "type": "calculations",
+        "items": state.get("signal_chain_audit", {}).get(
+            "critical_calculations", []
+        ),
+    }
+
+    # ── Section 7: Power tree ──
+    power_tree = {
+        "title": "电源树",
+        **table(state.get("power_tree", {}).get("rails", []), [
+            (("name", "source"), "电源轨"), ("target_voltage", "目标电压"),
+            ("peak_current", "峰值电流"), ("current_limit", "限流"),
+            ("voltage_margin", "电压裕量"), ("status", "结论"),
+        ]),
+    }
+
+    # ── Section 8: Power budget ──
+    power_budget = {
+        "title": "电源树核算",
+        **table(state.get("power_tree", {}).get("operating_conditions", []), [
+            ("name", "工况"), ("input_current", "入口电流"),
+            ("rail_loads", "各轨负载"), ("ripple_target", "纹波目标"),
+            ("startup_sequence", "启动顺序"), ("status", "结论"),
+        ]),
+    }
+
+    # ── Section 9: Risk analysis ──
+    risk_analysis = {
+        "title": "风险分析",
+        **projected_table(
+            ["风险", "等级", "控制", "回退", "用户补充", "最早验证", "状态"],
             [[field(item, ("description", "text", "impact")), item.get("level"),
               field(item, ("mitigation", "control")),
               field(item, ("fallback", "rollback")),
+              item.get("user_mitigation_note") or "无用户补充",
               field(item, ("earliest_verification", "deadline"))
               or ("已完成" if str(item.get("status", "")).upper()
                   in {"CLOSED", "DONE", "VERIFIED", "ACCEPTED", "PASS"}
                   else "实施开始后立即验证"),
               display_status(item.get("status"))] for item in scoped_risks(state)],
-        )},
-        {"title": "用户确认语", "type": "kv", "items": [
-            ("确认声明", board.get("risk_confirmation_statement")),
-            ("确认问题", board.get("confirmation_questions")),
-        ]},
-    ]
-    return fixed_board + common_sections(state) + [
-        {"title": "方案流程图", "type": "diagram-group",
-         "diagrams": validate_diagrams(state)},
-        {
-            "title": "要求与追踪",
-            **projected_table(
-                ["要求", "实现方式", "关键器件/程序", "当前把握", "主要风险", "验收方法"],
-                requirement_rows(state),
-            ),
-        },
-        {
-            "title": "候选架构与选择依据",
-            **projected_table(
-                ["方案", "系统构想", "状态", "选择依据", "资源假设", "回退"],
-                [
-                    [
-                        "当前方案" if item.get("id") == active_id else "备选方案",
-                        field(item, ("summary", "principle", "main_flow")),
-                        display_status(item.get("status")),
-                        field(item, ("selection_reason", "rationale", "mission_fit")),
-                        field(item, ("resource_assumptions", "resources")),
-                        field(item, ("fallback", "rollback")),
-                    ]
-                    for item in state.get("architectures", [])
-                ],
-            ),
-        },
-        {
-            "title": "逐级信号预算",
-            **projected_table(
-                ["处理级", "角色", "芯片直接输出", "下游目标", "缺口", "责任级", "结论"],
-                [
-                    [
-                        field(item, ("name", "label", "role"))
-                        or f"信号处理第 {index + 1} 级",
-                        item.get("stage_role"), item.get("direct_output"),
-                        item.get("downstream_target"), item.get("gain_gap"),
-                        item.get("gain_gap", {}).get("assigned_stage_id"),
-                        display_status(item.get("status")),
-                    ]
-                    for index, item in enumerate(
-                        state.get("signal_chain_audit", {}).get("nodes", [])
-                    )
-                ],
-            ),
-        },
-        {
-            "title": "完整电源树",
-            **table(state.get("power_tree", {}).get("rails", []), [
-                (("name", "source"), "电源轨"), ("target_voltage", "目标电压"),
-                ("peak_current", "峰值电流"), ("current_limit", "限流"),
-                ("voltage_margin", "电压裕量"), ("status", "结论"),
-            ]),
-        },
-        {
-            "title": "四工况电源预算",
-            **table(state.get("power_tree", {}).get("operating_conditions", []), [
-                ("name", "工况"), ("input_current", "入口电流"),
-                ("rail_loads", "各轨负载"), ("ripple_target", "纹波目标"),
-                ("startup_sequence", "启动顺序"), ("status", "结论"),
-            ]),
-        },
-        {
-            "title": "软件资源可行性",
-            **table(
-                state.get("software_resource_audit", {}).get("platforms", []),
-                [
-                    ("part_number", "器件"), ("role", "用途"),
-                    ("resource_budget", "资源预算"),
-                    ("compute_margin", "计算裕量"),
-                    ("pin_conflicts", "引脚冲突"), ("status", "结论"),
-                ],
-            ),
-        },
-        {
-            "title": "活动风险与回退",
-            **projected_table(
-                ["风险与影响", "等级", "当前控制", "回退", "用户协同", "用户补充", "状态"],
-                risk_rows(state),
-            ),
-        },
+        ),
+    }
+
+    return [
+        summary_card,
+        diagram_group,
+        chain_budget,
+        calculations,
+        power_tree,
+        power_budget,
+        risk_analysis,
     ]
 
 
@@ -719,28 +702,6 @@ def render_md(state: dict, kind: str, sections: list[dict], fingerprint: str) ->
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _tree_depths(diagram: dict) -> dict[str, int]:
-    node_ids = [str(node["id"]) for node in diagram["nodes"]]
-    incoming = {identifier: 0 for identifier in node_ids}
-    outgoing: dict[str, list[str]] = {identifier: [] for identifier in node_ids}
-    for edge in diagram["edges"]:
-        source, target = str(edge["from"]), str(edge["to"])
-        incoming[target] = incoming.get(target, 0) + 1
-        outgoing.setdefault(source, []).append(target)
-    roots = [identifier for identifier in node_ids if incoming.get(identifier, 0) == 0]
-    queue = [(identifier, 0) for identifier in (roots or node_ids[:1])]
-    depths: dict[str, int] = {}
-    while queue:
-        identifier, depth = queue.pop(0)
-        if identifier in depths and depths[identifier] <= depth:
-            continue
-        depths[identifier] = depth
-        queue.extend((target, depth + 1) for target in outgoing.get(identifier, []))
-    for identifier in node_ids:
-        depths.setdefault(identifier, max(depths.values(), default=-1) + 1)
-    return depths
-
-
 def _topology_metrics(diagram: dict) -> tuple[dict[str, int], dict[str, int], int]:
     node_ids = [str(node["id"]) for node in diagram["nodes"]]
     incoming = {identifier: 0 for identifier in node_ids}
@@ -796,51 +757,160 @@ def _layered_depths(diagram: dict) -> dict[str, int]:
     return depths
 
 
+def _reduce_crossings(
+    diagram: dict, depths: dict[str, int]
+) -> dict[str, list[dict]]:
+    """Sugiyama-inspired barycenter crossing reduction."""
+    nodes = diagram["nodes"]
+    node_ids = [str(node["id"]) for node in nodes]
+    node_map = {str(node["id"]): node for node in nodes}
+    authored_order = {nid: i for i, nid in enumerate(node_ids)}
+
+    groups: dict[int, list[str]] = {}
+    for nid in node_ids:
+        groups.setdefault(depths[nid], []).append(nid)
+    for group in groups.values():
+        group.sort(key=lambda n: (str(node_map[n].get("lane", "")), authored_order[n]))
+
+    outgoing: dict[str, list[str]] = {nid: [] for nid in node_ids}
+    incoming: dict[str, list[str]] = {nid: [] for nid in node_ids}
+    for edge in diagram["edges"]:
+        s, t = str(edge["from"]), str(edge["to"])
+        outgoing[s].append(t)
+        incoming[t].append(s)
+
+    sorted_depths = sorted(groups.keys())
+    pos_map: dict[str, float] = {}
+
+    for d in sorted_depths:
+        group = groups[d]
+        if d > 0 and any(incoming[n] for n in group):
+            def bary_down(nid, inc=incoming):
+                upper = inc[nid]
+                if not upper:
+                    return authored_order[nid]
+                return sum(pos_map.get(u, 0) for u in upper) / len(upper)
+            group.sort(key=lambda n: (
+                str(node_map[n].get("lane", "")),
+                bary_down(n),
+            ))
+        for i, nid in enumerate(group):
+            pos_map[nid] = float(i)
+
+    for d in reversed(sorted_depths):
+        group = groups[d]
+        if d < max(sorted_depths) and any(outgoing[n] for n in group):
+            def bary_up(nid, out=outgoing):
+                lower = out[nid]
+                if not lower:
+                    return pos_map.get(nid, authored_order[nid])
+                return sum(pos_map.get(l, 0) for l in lower) / len(lower)
+            group.sort(key=lambda n: (
+                str(node_map[n].get("lane", "")),
+                bary_up(n),
+            ))
+        for i, nid in enumerate(group):
+            pos_map[nid] = float(i)
+
+    for d in sorted_depths:
+        group = groups[d]
+        if d > 0 and any(incoming[n] for n in group):
+            def bary_final(nid, inc=incoming):
+                upper = inc[nid]
+                if not upper:
+                    return pos_map.get(nid, authored_order[nid])
+                return sum(pos_map.get(u, 0) for u in upper) / len(upper)
+            group.sort(key=lambda n: (
+                str(node_map[n].get("lane", "")),
+                bary_final(n),
+            ))
+        for i, nid in enumerate(group):
+            pos_map[nid] = float(i)
+
+    result: dict[int, list[dict]] = {}
+    for d in sorted_depths:
+        result[d] = [node_map[nid] for nid in groups[d]]
+    return result
+
+
 def _diagram_layout(diagram: dict) -> tuple[int, int, dict[str, tuple[float, float]]]:
     nodes = diagram["nodes"]
     diagram_type = diagram["diagram_type"]
     node_w, node_h = 168, 78
+
+    # ── Adaptive node width based on longest label ──
+    max_label_len = 0
+    for node in nodes:
+        label = compact(field(node, ("label", "text", "name")))
+        max_label_len = max(max_label_len, len(str(label)))
+    if max_label_len > 12:
+        node_w = min(240, max(168, int(max_label_len * 13)))
+
     layout = diagram.get("layout", "auto")
+
+    # ── State machine: proper circle (not flattened ellipse) ──
     if diagram_type == "state-machine" and layout != "layered":
         count = max(len(nodes), 1)
-        width, height = max(900, count * 180), 390
-        radius = min(width * .33, 270)
+        width, height = max(900, count * 180), max(420, count * 130)
+        radius_x = min(width * .33, 270)
+        radius_y = min(radius_x, 160)
         center_x, center_y = width / 2, height / 2
         positions = {}
         for index, node in enumerate(nodes):
             angle = -1.5708 + 6.2832 * index / count
             positions[str(node["id"])] = (
-                center_x + radius * math.cos(angle) - node_w / 2,
-                center_y + 120 * math.sin(angle) - node_h / 2,
+                center_x + radius_x * math.cos(angle) - node_w / 2,
+                center_y + radius_y * math.sin(angle) - node_h / 2,
             )
         return width, height, positions
+
+    # ── Power tree: dedicated top-down tree layout ──
+    if diagram_type == "power-tree":
+        return _power_tree_layout(diagram, node_w, node_h)
+
     depths = _layered_depths(diagram)
     max_depth = max(depths.values(), default=0)
-    groups: dict[int, list[dict]] = {}
-    authored_order = {
-        str(node["id"]): index for index, node in enumerate(nodes)
-    }
-    for node in nodes:
-        groups.setdefault(depths[str(node["id"])], []).append(node)
-    for group in groups.values():
-        group.sort(key=lambda node: (
-            str(node.get("lane", "")), authored_order[str(node["id"])],
-        ))
+
+    # ── Crossing reduction via barycenter heuristic ──
+    groups = _reduce_crossings(diagram, depths)
+
     max_group = max((len(group) for group in groups.values()), default=1)
     horizontal = diagram.get("direction", "LR") == "LR"
-    rank_gap, lane_gap, margin = 226, 118, 54
+
+    # ── Adaptive spacing based on edge density ──
+    edge_count_between: dict[int, int] = {}
+    for edge in diagram["edges"]:
+        s, t = str(edge["from"]), str(edge["to"])
+        d_s, d_t = depths.get(s, 0), depths.get(t, 0)
+        gap = min(d_s, d_t)
+        edge_count_between[gap] = edge_count_between.get(gap, 0) + 1
+    max_edge_density = max(edge_count_between.values(), default=1)
+
+    rank_gap = max(226, node_w + 58 + max_edge_density * 4)
+    lane_gap = max(118, node_h + 44 + max_edge_density * 4)
+    margin = 54
+
+    # ── Feedback channel reservation ──
+    feedback_edges = [
+        edge for edge in diagram["edges"]
+        if depths.get(str(edge["to"]), 0) <= depths.get(str(edge["from"]), 0)
+        and str(edge["from"]) != str(edge["to"])
+    ]
+    feedback_channel_height = len(feedback_edges) * 30 if feedback_edges else 0
+
     if horizontal:
         width = max(900, margin * 2 + node_w + max_depth * rank_gap)
-        height = max(300, margin * 2 + max_group * lane_gap)
+        height = max(300, margin * 2 + max_group * lane_gap + feedback_channel_height)
     else:
         width = max(900, margin * 2 + max_group * (node_w + 44))
-        height = max(420, margin * 2 + node_h + max_depth * lane_gap)
+        height = max(420, margin * 2 + node_h + max_depth * lane_gap + feedback_channel_height)
+
     positions: dict[str, tuple[float, float]] = {}
     for depth, group in groups.items():
         if horizontal:
             x = margin + depth * rank_gap
             group_height = (len(group) - 1) * lane_gap
-            start_y = height / 2 - group_height / 2 - node_h / 2
+            start_y = height / 2 - group_height / 2 - node_h / 2 - feedback_channel_height / 2
             for row, node in enumerate(group):
                 positions[str(node["id"])] = (x, start_y + row * lane_gap)
         else:
@@ -851,6 +921,73 @@ def _diagram_layout(diagram: dict) -> tuple[int, int, dict[str, tuple[float, flo
                 positions[str(node["id"])] = (
                     start_x + column * (node_w + 44), y
                 )
+    return width, height, positions
+
+
+def _power_tree_layout(
+    diagram: dict, node_w: int, node_h: int
+) -> tuple[int, int, dict[str, tuple[float, float]]]:
+    """Dedicated top-down tree layout for power trees."""
+    nodes = diagram["nodes"]
+    node_ids = [str(node["id"]) for node in nodes]
+
+    # Build parent -> children mapping
+    children: dict[str, list[str]] = {nid: [] for nid in node_ids}
+    parent: dict[str, str | None] = {nid: None for nid in node_ids}
+    for edge in diagram["edges"]:
+        s, t = str(edge["from"]), str(edge["to"])
+        children[s].append(t)
+        parent[t] = s
+
+    # Find roots
+    roots = [nid for nid in node_ids if parent[nid] is None]
+
+    # Compute subtree widths recursively
+    subtree_width: dict[str, int] = {}
+
+    def compute_width(nid: str) -> int:
+        kids = children[nid]
+        if not kids:
+            subtree_width[nid] = 1
+            return 1
+        total = sum(compute_width(k) for k in kids)
+        subtree_width[nid] = max(1, total)
+        return subtree_width[nid]
+
+    for r in roots:
+        compute_width(r)
+
+    # Assign positions top-down
+    lane_gap_x = node_w + 44
+    rank_gap_y = node_h + 56
+    margin = 54
+    positions: dict[str, tuple[float, float]] = {}
+    x_counter = [0]
+
+    def assign_pos(nid: str, depth: int) -> int:
+        kids = children[nid]
+        if not kids:
+            x = margin + x_counter[0] * lane_gap_x
+            positions[nid] = (x, margin + depth * rank_gap_y)
+            x_counter[0] += 1
+            return x + node_w / 2
+
+        kid_centers = []
+        for k in kids:
+            kc = assign_pos(k, depth + 1)
+            kid_centers.append(kc)
+
+        center_x = sum(kid_centers) / len(kid_centers)
+        positions[nid] = (center_x - node_w / 2, margin + depth * rank_gap_y)
+        return center_x
+
+    for r in roots:
+        assign_pos(r, 0)
+
+    max_x = max((p[0] + node_w for p in positions.values()), default=900)
+    max_y = max((p[1] + node_h for p in positions.values()), default=420)
+    width = max(900, int(max_x + margin))
+    height = max(420, int(max_y + margin))
     return width, height, positions
 
 
@@ -866,7 +1003,13 @@ def _svg_label(label: str, x: float, y: float) -> str:
 
 
 def html_diagram(diagram: dict) -> str:
-    node_w, node_h = 168, 78
+    node_h = 78
+    # Adaptive node width matching _diagram_layout
+    max_label_len = 0
+    for node in diagram["nodes"]:
+        label = compact(field(node, ("label", "text", "name")))
+        max_label_len = max(max_label_len, len(str(label)))
+    node_w = min(240, max(168, int(max_label_len * 13))) if max_label_len > 12 else 168
     width, height, positions = _diagram_layout(diagram)
     prefix = re.sub(r"[^A-Za-z0-9]", "-", diagram["id"])
     markers = "".join(
@@ -878,7 +1021,38 @@ def html_diagram(diagram: dict) -> str:
     _, _, branch_count = _topology_metrics(diagram)
     edge_svg = []
     edge_text = []
+
+    # Identify feedback edges for dedicated channel routing
+    depths_cache = _layered_depths(diagram)
+    feedback_edges = []
+    forward_edges = []
     for edge in diagram["edges"]:
+        source_id, target_id = str(edge["from"]), str(edge["to"])
+        d_s = depths_cache.get(source_id, 0)
+        d_t = depths_cache.get(target_id, 0)
+        if d_t <= d_s and source_id != target_id:
+            feedback_edges.append(edge)
+        else:
+            forward_edges.append(edge)
+
+    # Distribute forward edge bend points to avoid overlap
+    bend_offset_map: dict[tuple[str, str], float] = {}
+    gap_groups: dict[int, list] = {}
+    for edge in forward_edges:
+        d_s = depths_cache.get(str(edge["from"]), 0)
+        gap = min(d_s, depths_cache.get(str(edge["to"]), 0))
+        gap_groups.setdefault(gap, []).append(edge)
+    for gap, edges in gap_groups.items():
+        for i, edge in enumerate(edges):
+            offset = (i - (len(edges) - 1) / 2) * 24
+            bend_offset_map[(str(edge["from"]), str(edge["to"]))] = offset
+
+    feedback_index: dict[str, int] = {}
+    for i, edge in enumerate(feedback_edges):
+        feedback_index[f"{edge['from']}->{edge['to']}"] = i
+
+    all_edges = forward_edges + feedback_edges
+    for edge in all_edges:
         source_id, target_id = str(edge["from"]), str(edge["to"])
         sx, sy = positions[source_id]
         tx, ty = positions[target_id]
@@ -893,6 +1067,7 @@ def html_diagram(diagram: dict) -> str:
         else:
             start = (sx + node_w, sy + node_h / 2)
             end = (tx, ty + node_h / 2)
+        is_feedback = edge in feedback_edges
         if source_id == target_id:
             path = (
                 f"M {sx + node_w * .72:.1f} {sy:.1f} "
@@ -901,6 +1076,23 @@ def html_diagram(diagram: dict) -> str:
                 f"{sx + node_w * .72:.1f} {sy + node_h:.1f}"
             )
             label_x, label_y = sx + node_w + 42, sy + node_h / 2
+        elif is_feedback and diagram.get("direction") != "TB":
+            # Feedback channel above the main flow
+            fi = feedback_index[f"{edge['from']}->{edge['to']}"]
+            channel_y = min(sy, ty) - 36 - fi * 30
+            path = (
+                f"M {start[0]:.1f} {start[1]:.1f} "
+                f"V {channel_y:.1f} H {end[0]:.1f} V {end[1]:.1f}"
+            )
+            label_x, label_y = (start[0] + end[0]) / 2, channel_y - 10
+        elif is_feedback and diagram.get("direction") == "TB":
+            fi = feedback_index[f"{edge['from']}->{edge['to']}"]
+            channel_x = min(sx, tx) - 36 - fi * 30
+            path = (
+                f"M {start[0]:.1f} {start[1]:.1f} "
+                f"H {channel_x:.1f} V {end[1]:.1f} H {end[0]:.1f}"
+            )
+            label_x, label_y = channel_x - 10, (start[1] + end[1]) / 2
         elif diagram.get("direction") == "TB":
             bend = (start[1] + end[1]) / 2
             if end[1] > start[1]:
@@ -916,7 +1108,8 @@ def html_diagram(diagram: dict) -> str:
                 )
             label_x, label_y = (start[0] + end[0]) / 2, bend - 10
         else:
-            bend = (start[0] + end[0]) / 2
+            offset = bend_offset_map.get((source_id, target_id), 0)
+            bend = (start[0] + end[0]) / 2 + offset
             if end[0] > start[0]:
                 path = (
                     f"M {start[0]:.1f} {start[1]:.1f} "
@@ -989,6 +1182,8 @@ def html_diagram(diagram: dict) -> str:
 def status_cell(value: object) -> str:
     text = str(value)
     normalized = text.upper()
+    if normalized in {"R1", "R2", "R3", "R4"}:
+        return risk_level_cell(text)
     if normalized in {"PASS", "VERIFIED", "DONE", "CLOSED", "FROZEN"}:
         tone = "success"
     elif normalized in {
@@ -1007,6 +1202,18 @@ def status_cell(value: object) -> str:
     return (
         f'<span class="status-pill status--{tone}" title="{html.escape(text)}">'
         f"{html.escape(translated)}</span>"
+    )
+
+
+def risk_level_cell(level: object) -> str:
+    text = str(level).upper().strip()
+    tone = RISK_LEVEL_TONE.get(text)
+    if not tone:
+        return html.escape(str(level))
+    label = RISK_LEVEL_LABEL.get(text, text)
+    return (
+        f'<span class="risk-level-pill risk-level--{tone}" '
+        f'title="{html.escape(text)}">{html.escape(label)}</span>'
     )
 
 
@@ -1076,7 +1283,7 @@ def metrics_for(state: dict, kind: str) -> list[tuple[str, str, str]]:
             ("基本要求", str(basic), "已建立追踪的基本项"),
             ("审计覆盖", f"{audit_count}/5", "硬件、软件与系统闭环"),
             ("开放风险", str(open_risks), "当前未关闭 R1–R4"),
-            ("系统流程图", str(len(state.get("diagrams", {}))), "离线结构图"),
+            ("工程图", str(len(state.get("diagrams", {}))), "离线结构图"),
         ]
     if kind == "action-guide":
         active = sum(

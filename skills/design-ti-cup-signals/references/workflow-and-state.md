@@ -1,4 +1,4 @@
-# 工作流与项目状态（Skill V1.9.0 / schema 1.8.0）
+# 工作流与项目状态（Skill V1.10.0 / schema 1.9.0）
 
 ## 唯一状态源
 
@@ -16,8 +16,9 @@ python "<SKILL_ROOT>/scripts/project_state.py" validate --path "<STATE>"
 
 完整字段与量值格式见 `state-schema-v1.8.md`，状态词表见 `status-model.md`。
 
-## 四个用户阶段
+## 五个用户阶段
 
+- `problem-review`：审题（参数提取、重难点分析、详细分析）；
 - `design`：方案设计；
 - `conditional-freeze`：候选确认与冻结；
 - `implementation`：正式实施；
@@ -29,7 +30,9 @@ python "<SKILL_ROOT>/scripts/project_state.py" validate --path "<STATE>"
 
 正确冻结顺序：
 
-1. 初步看板；
+1. 审题阶段完成 `complete-review`，将 `problem.review_completed` 设为 `true`；
+2. `confirm-problem` 确认题面并推进到 `design`；
+3. 初步看板；
 2. 五项审计；
 3. `--gate preflight` 批量提出可消除 R3 的短问题；
 4. 对每个仍开放的 R3 完成用户风险控制协同；

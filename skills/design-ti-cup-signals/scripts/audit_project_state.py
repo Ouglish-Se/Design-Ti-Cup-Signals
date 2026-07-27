@@ -107,14 +107,14 @@ ACCEPTANCE_FIELDS = {
     "raw_results", "acceptance_limit", "result", "date", "executor",
 }
 MANDATORY_DIAGRAMS = {
-    "main_signal_flow", "control_flow", "risk_fallback_flow",
-    "power_tree_flow", "test_connection_flow",
+    "main_signal_flow", "control_flow",
+    "power_tree_flow", "assembly_flow",
 }
 DIAGRAM_TYPES = {
-    "signal-chain", "state-machine", "decision-tree", "power-tree",
-    "test-wiring",
+    "signal-chain", "state-machine", "power-tree",
+    "assembly",
 }
-DIAGRAM_TOPOLOGIES = {"linear", "branched", "cyclic", "tree", "wiring"}
+DIAGRAM_TOPOLOGIES = {"linear", "branched", "cyclic", "tree", "wiring", "assembly"}
 DIAGRAM_LAYOUTS = {"auto", "layered", "radial"}
 COLLABORATION_READY = {"ACCEPTED-CURRENT", "USER-METHOD"}
 

@@ -13,8 +13,8 @@ from state_model import deliverable_fingerprint
 
 KINDS = ("signal-solution", "action-guide", "software-design-guide", "operation-manual")
 MANDATORY_DIAGRAMS = {
-    "main_signal_flow", "control_flow", "risk_fallback_flow",
-    "power_tree_flow", "test_connection_flow",
+    "main_signal_flow", "control_flow",
+    "power_tree_flow", "assembly_flow",
 }
 REMOTE_RE = re.compile(
     r"""(?:src|href)\s*=\s*["'](?:https?:)?//|@import\s+url|url\(\s*["']?(?:https?:)?//|"""
@@ -122,23 +122,9 @@ def main() -> None:
                 if f'name="ti-cup-content-fingerprint" content="{fingerprint}"' not in text:
                     errors.append(f"{path.name}: content fingerprint metadata mismatch")
             if kind == "signal-solution":
-                if not all(
-                    marker in text for marker in (
-                        "一句话结论", "主路线", "基础项闭环",
-                        "发挥项策略", "关键计算", "必须早期验证",
-                        "风险和回退", "用户确认语",
-                    )
-                ):
-                    errors.append(f"{path.name}: missing fixed eight-part confirmation board")
-                if "状态与编号说明" not in text:
-                    errors.append(f"{path.name}: missing user-facing status glossary")
-                if 'class="flow-edges"' in text:
-                    errors.append(f"{path.name}: legacy card-and-edge-list diagram remains")
-                for raw_status in ("OPEN", "CONDITIONAL", "NOT-STARTED"):
-                    if f">{raw_status}<" in text:
-                        errors.append(
-                            f"{path.name}: raw machine status is user-visible: {raw_status}"
-                        )
+                html_sections = ("方案摘要", "信号链核算", "电源树", "电源树核算", "风险分析")
+                if not all(title in text for title in html_sections):
+                    errors.append(f"{path.name}: missing V1.10 engineering sections")
                 for diagram_id in MANDATORY_DIAGRAMS:
                     if f'data-diagram-id="{diagram_id}"' not in text:
                         errors.append(f"{path.name}: missing diagram {diagram_id}")
@@ -183,13 +169,14 @@ def main() -> None:
                 errors.append(f"{path.name}: state metadata mismatch")
             if kind == "signal-solution":
                 if not all(
-                    f"## {title}" in text
-                    for title in (
-                        "一句话结论", "主路线", "基础项闭环", "发挥项策略",
-                        "关键计算", "必须早期验证", "风险和回退", "用户确认语",
+                    marker in text
+                    for marker in (
+                        "方案摘要", "信号链核算",
+                        "电源树", "电源树核算",
+                        "风险分析",
                     )
                 ):
-                    errors.append(f"{path.name}: missing fixed eight-part confirmation board")
+                    errors.append(f"{path.name}: missing V1.10 engineering sections")
                 for diagram_id in MANDATORY_DIAGRAMS:
                     if f"<!-- diagram:{diagram_id} -->" not in text:
                         errors.append(f"{path.name}: missing Mermaid diagram {diagram_id}")

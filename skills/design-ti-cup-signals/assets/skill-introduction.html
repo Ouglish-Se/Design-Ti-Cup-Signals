@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="design-ti-cup-signals Skill 的离线使用说明与工作流原理">
-  <title>design-ti-cup-signals 使用说明 · V1.9.0</title>
+  <title>design-ti-cup-signals 使用说明 · V1.10.0</title>
   <style>
     :root{
       --ink:#101828;--muted:#5d6879;--paper:#f5f7fa;--surface:#fff;--soft:#edf2f8;
@@ -92,7 +92,7 @@
   <header class="masthead">
     <div class="masthead__inner">
       <div class="identity"><span class="doc-mark">MNL</span><div><b>design-ti-cup-signals 使用说明</b><span>电赛信号题方案设计工作流</span></div></div>
-      <div class="meta">离线单文件 · 只读 · V1.9.0</div>
+      <div class="meta">离线单文件 · 只读 · V1.10.0</div>
     </div>
   </header>
 
@@ -131,15 +131,16 @@
     <nav class="toc" aria-label="Manual 目录">
       <div class="toc__title">目录</div>
       <a href="#responsibility"><span>01</span>职责边界</a>
-      <a href="#after-problem"><span>02</span>收到赛题后</a>
-      <a href="#inputs"><span>03</span>你需要提供什么</a>
-      <a href="#principles"><span>04</span>工作流原理</a>
-      <a href="#decisions"><span>05</span>确认与冻结</a>
-      <a href="#actions"><span>06</span>每阶段如何配合</a>
-      <a href="#updates"><span>07</span>项目状态更新</a>
-      <a href="#outputs"><span>08</span>最终输出文件</a>
-      <a href="#case"><span>09</span>实践案例</a>
-      <a href="#limits"><span>10</span>能力限制</a>
+      <a href="#review"><span>02</span>审题与重难点</a>
+      <a href="#after-problem"><span>03</span>收到赛题后</a>
+      <a href="#inputs"><span>04</span>你需要提供什么</a>
+      <a href="#principles"><span>05</span>工作流原理</a>
+      <a href="#decisions"><span>06</span>确认与冻结</a>
+      <a href="#actions"><span>07</span>每阶段如何配合</a>
+      <a href="#updates"><span>08</span>项目状态更新</a>
+      <a href="#outputs"><span>09</span>最终输出文件</a>
+      <a href="#case"><span>10</span>实践案例</a>
+      <a href="#limits"><span>11</span>能力限制</a>
     </nav>
 
     <main>
@@ -156,6 +157,7 @@
       <section class="section" id="after-problem">
         <header class="section-head"><span class="section-no">02</span><div><h2>收到赛题后会发生什么</h2><p>以下是实际执行顺序。某一步资料不足时，Skill 会先说明该资料影响哪个决定，再集中询问少量问题。</p></div></header>
         <div class="workflow">
+          <article class="step"><b>审题与重难点分析</b><p>提取参数后先识别重难点（物理极限、工程实现、评分陷阱、资源瓶颈），完成详细分析，再由用户确认审题结论。</p></article>
           <article class="step"><b>提取并复述赛题</b><p>整理基本项、发挥项、测试连接、输入输出范围和限制。你需要二次确认，避免 PDF 解析或题意理解错误。</p></article>
           <article class="step"><b>提出系统级构想</b><p>先给出 2–4 条原理不同的候选路线，不急于锁定器件；说明每条路线的优势、资源前提和主要风险。</p></article>
           <article class="step"><b>盘点有决策价值的资源</b><p>只询问会淘汰或改变候选路线的模块、仪器、制作能力、软件平台与三人专长。</p></article>
@@ -216,6 +218,7 @@
           <table>
             <thead><tr><th>阶段</th><th>Skill 的工作</th><th>你的动作</th><th>阶段结束条件</th></tr></thead>
             <tbody>
+              <tr><td>审题</td><td>参数提取、重难点识别、详细分析</td><td>上传赛题；确认审题结论</td><td>审题完成，进入方案设计</td></tr>
               <tr><td>方案设计</td><td>题面确认、系统构想、资源筛选、证据和预算</td><td>上传赛题；回答少量决策问题；纠正理解</td><td>形成可供确认的主方案与备选</td></tr>
               <tr><td>条件冻结</td><td>完成五类审查、工程图、风险协同和冻结审计</td><td>确认方案；说明接受的控制方法或提出异议</td><td>冻结通过、带风险冻结或冻结失败</td></tr>
               <tr><td>正式实施</td><td>生成三人任务、DDL、采购、调试和验收计划</td><td>授权实施；提供分工；持续报告真实进度</td><td>各模块与整机达到计划验收点</td></tr>
@@ -265,6 +268,6 @@
     </main>
   </div>
 
-  <footer><div class="footer__inner"><span>design-ti-cup-signals · 使用说明 V1.9.0</span><span>离线 · 只读 · 不通过页面修改项目状态</span></div></footer>
+  <footer><div class="footer__inner"><span>design-ti-cup-signals · 使用说明 V1.10.0</span><span>离线 · 只读 · 不通过页面修改项目状态</span></div></footer>
 </body>
 </html>

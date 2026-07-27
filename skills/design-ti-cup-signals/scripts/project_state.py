@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create, migrate, validate, and transact TI CUP V1.9 project state."""
+"""Create, migrate, validate, and transact TI CUP V1.10 project state."""
 
 from __future__ import annotations
 
@@ -35,7 +35,10 @@ REQUIRED_TOP_LEVEL = {
     "formal_work_authorized", "interfaces", "budgets", "software", "tasks",
     "risks", "decisions", "acceptance_records", "deliverables",
 }
-USER_PHASES = {"design", "conditional-freeze", "implementation", "acceptance"}
+USER_PHASES = {
+    "problem-review", "design", "conditional-freeze",
+    "implementation", "acceptance",
+}
 
 
 def audit_shell() -> dict:
@@ -53,7 +56,11 @@ def initial_state(year: str, problem: str) -> dict:
         "state_revision": 0,
         "project": {"year": year, "problem": problem},
         "contest_clock": {},
-        "problem": {"requirements": [], "ambiguities": [], "confirmed": False},
+        "problem": {
+            "requirements": [], "ambiguities": [], "confirmed": False,
+            "key_parameters": [], "key_difficulties": [],
+            "analysis": "", "review_completed": False,
+        },
         "team": {
             "members": [],
             "default_team_roles_user_accepted": False,
@@ -62,7 +69,7 @@ def initial_state(year: str, problem: str) -> dict:
         "evidence": [],
         "architectures": [],
         "active_architecture_id": None,
-        "user_phase": "design",
+        "user_phase": "problem-review",
         "review_coverage": {},
         "architecture_revision_required": False,
         "candidate_tree_revision": 0,
@@ -162,7 +169,7 @@ def _stale_for_migration(state: dict, previous_version: str) -> dict:
     state["schema_version"] = SCHEMA_VERSION
     state["skill_version"] = SKILL_VERSION
     state["state_revision"] = int(state.get("state_revision", 0)) + 1
-    state.setdefault("user_phase", "design")
+    state.setdefault("user_phase", "problem-review")
     state.setdefault("review_coverage", {})
     state.setdefault("candidate_tree_revision", 0)
     state.setdefault("component_role_reviews", [])
@@ -180,9 +187,8 @@ def _stale_for_migration(state: dict, previous_version: str) -> dict:
     diagram_defaults = {
         "main_signal_flow": ("signal-chain", "LR"),
         "control_flow": ("state-machine", "LR"),
-        "risk_fallback_flow": ("decision-tree", "LR"),
         "power_tree_flow": ("power-tree", "LR"),
-        "test_connection_flow": ("test-wiring", "LR"),
+        "assembly_flow": ("assembly", "LR"),
     }
     for diagram_id, (diagram_type, direction) in diagram_defaults.items():
         diagram = state.get("diagrams", {}).get(diagram_id)
@@ -213,7 +219,11 @@ def _stale_for_migration(state: dict, previous_version: str) -> dict:
     state["formal_work_authorized"] = False
     state["architecture_revision_required"] = bool(state.get("active_architecture_id"))
     if state.get("active_architecture_id"):
-        state["user_phase"] = "conditional-freeze"
+        problem = state.get("problem", {})
+        if not problem.get("review_completed") or not problem.get("confirmed"):
+            state["user_phase"] = "problem-review"
+        else:
+            state["user_phase"] = "conditional-freeze"
     for architecture in state.get("architectures", []):
         if architecture.get("id") == state.get("active_architecture_id"):
             architecture["status"] = "REVISION-REQUIRED"
@@ -278,7 +288,7 @@ def migrate(state: dict) -> tuple[dict, bool]:
         return state, True
     if version not in {
         "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0",
-        "1.7.0",
+        "1.7.0", "1.8.0",
     }:
         raise ValueError(f"unsupported schema_version for migration: {version}")
     if version == "1.1.0":
@@ -289,7 +299,23 @@ def migrate(state: dict) -> tuple[dict, bool]:
         }
         state.setdefault("candidate_tree_revision", 0)
         state.setdefault("component_role_reviews", [])
-        state.setdefault("user_phase", "design")
+        state.setdefault("user_phase", "problem-review")
+    if version == "1.8.0":
+        problem = state.setdefault("problem", {})
+        problem.setdefault("key_parameters", [])
+        problem.setdefault("key_difficulties", [])
+        problem.setdefault("analysis", "")
+        problem.setdefault("review_completed", False)
+        if not problem.get("confirmed") and state.get("user_phase") == "design":
+            state["user_phase"] = "problem-review"
+        diagrams = state.get("diagrams", {})
+        if "risk_fallback_flow" in diagrams:
+            diagrams.pop("risk_fallback_flow", None)
+        if "test_connection_flow" in diagrams and "assembly_flow" not in diagrams:
+            old = diagrams.pop("test_connection_flow")
+            old["title"] = old.get("title", "整体装配框图")
+            old["diagram_type"] = "assembly"
+            diagrams["assembly_flow"] = old
     return _stale_for_migration(state, version), True
 
 
@@ -343,6 +369,8 @@ def confirm_problem(state: dict, user_confirmed: bool) -> None:
         raise ValueError("problem confirmation requires explicit --user-confirmed")
     if not state.get("problem", {}).get("requirements"):
         raise ValueError("cannot confirm a problem with no structured requirements")
+    if not state.get("problem", {}).get("review_completed"):
+        raise ValueError("cannot confirm problem before review is completed")
     state["problem"]["confirmed"] = True
     for requirement in state["problem"]["requirements"]:
         if isinstance(requirement, dict):
@@ -356,8 +384,22 @@ def confirm_problem(state: dict, user_confirmed: bool) -> None:
             "status": "STALE", "displayed": False, "user_confirmed": False,
             "audit_fingerprint": None,
         })
+    if state.get("user_phase") == "problem-review":
+        state["user_phase"] = "design"
     bump_revision(state)
     state["problem"]["confirmed_state_revision"] = state["state_revision"]
+
+
+def complete_review(state: dict, key_parameters: list, key_difficulties: list, analysis: str) -> None:
+    problem = state.setdefault("problem", {})
+    problem["key_parameters"] = key_parameters
+    problem["key_difficulties"] = key_difficulties
+    problem["analysis"] = analysis
+    problem["review_completed"] = True
+    for record in state.get("deliverables", {}).values():
+        if isinstance(record, dict) and record.get("generated"):
+            record["stale"] = True
+    bump_revision(state)
 
 
 def answer_risk(state: dict, risk_id: str, status: str, answer: str) -> None:
@@ -531,8 +573,8 @@ def confirm_board(state: dict, architecture_id: str) -> None:
             "render the current signal-solution MD/HTML decision pair before confirmation"
         )
     mandatory_diagrams = {
-        "main_signal_flow", "control_flow", "risk_fallback_flow",
-        "power_tree_flow", "test_connection_flow",
+        "main_signal_flow", "control_flow",
+        "power_tree_flow", "assembly_flow",
     }
     if set(solution.get("diagram_ids", [])) != mandatory_diagrams:
         raise ValueError("signal-solution decision pair lacks mandatory diagrams")
@@ -620,6 +662,11 @@ def main() -> None:
     problem_confirmation = sub.add_parser("confirm-problem")
     problem_confirmation.add_argument("--path", type=Path, required=True)
     problem_confirmation.add_argument("--user-confirmed", action="store_true")
+    review = sub.add_parser("complete-review")
+    review.add_argument("--path", type=Path, required=True)
+    review.add_argument("--key-parameters", default="[]")
+    review.add_argument("--key-difficulties", default="[]")
+    review.add_argument("--analysis", default="")
     risk_answer = sub.add_parser("answer-risk")
     risk_answer.add_argument("--path", type=Path, required=True)
     risk_answer.add_argument("--risk-id", required=True)
@@ -686,6 +733,18 @@ def main() -> None:
                 save_atomic(args.path, state)
                 result = {
                     "problem_confirmed": True,
+                    "state_revision": state["state_revision"],
+                }
+            elif args.command == "complete-review":
+                complete_review(
+                    state,
+                    json.loads(args.key_parameters),
+                    json.loads(args.key_difficulties),
+                    args.analysis,
+                )
+                save_atomic(args.path, state)
+                result = {
+                    "review_completed": True,
                     "state_revision": state["state_revision"],
                 }
             elif args.command == "answer-risk":

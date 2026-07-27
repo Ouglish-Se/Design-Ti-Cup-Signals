@@ -14,6 +14,7 @@
   --color-warning: #a15d00;
   --color-danger: #c33636;
   --color-proxy: #7057b9;
+  --color-info: #1d6fb8;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
@@ -354,6 +355,29 @@ tbody tr:hover { background: #f7f9fc; }
 .status--danger { color: var(--color-danger); }
 .status--proxy { color: var(--color-proxy); border-style: dashed; }
 
+.risk-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid currentColor;
+  font: 700 var(--text-01) / 1 var(--font-mono);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.risk-level-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.risk-level--r1 { color: var(--color-success); background: rgba(8,125,92,.08); }
+.risk-level--r2 { color: var(--color-info); background: rgba(29,111,184,.08); }
+.risk-level--r3 { color: var(--color-warning); background: rgba(161,93,0,.08); }
+.risk-level--r4 { color: var(--color-danger); background: rgba(195,54,54,.10); }
+
 .diagram-grid { display: grid; gap: var(--space-05); }
 .diagram-card {
   position: relative;
@@ -581,6 +605,7 @@ pre {
   .diagram-node text { fill: black; }
   .diagram-edge { stroke: #333 !important; }
   .edge-label { fill: black; stroke: white; }
+  .risk-level-pill { border-width: 1.5px; background: white !important; }
   .diagram-card__head span, .diagram-text summary { color: #174da8; }
   .diagram-scroll-hint { display: none; }
   .diagram-text { color: #333; }

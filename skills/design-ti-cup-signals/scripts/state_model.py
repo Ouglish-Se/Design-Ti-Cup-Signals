@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared V1.9 state helpers for the TI CUP signal-design skill."""
+"""Shared V1.10 state helpers for the TI CUP signal-design skill."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "1.8.0"
-SKILL_VERSION = "1.9.0"
+SCHEMA_VERSION = "1.9.0"
+SKILL_VERSION = "1.10.0"
 AUDIT_KEYS = (
     "signal_chain_audit",
     "power_tree",
